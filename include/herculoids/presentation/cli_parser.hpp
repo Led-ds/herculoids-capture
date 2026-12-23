@@ -26,6 +26,7 @@ enum class CliCommand {
 struct CliOptions {
   CliCommand command = CliCommand::Replay;
   bool show_help = false;
+  bool show_version = false;
   bool json_output = false;
 
   // Opções de replay

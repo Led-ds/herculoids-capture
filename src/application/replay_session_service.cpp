@@ -80,6 +80,16 @@ void validate_pointing(const domain::Pointing& p) {
     throw domain::CaptureException(domain::ErrorCode::InvalidArgument,
                                    "Apontamento dec_deg deve ser finito no intervalo [-90, 90].");
   }
+
+  const bool has_horizontal = p.az_deg.has_value() || p.el_deg.has_value();
+  const bool has_equatorial = p.ra_deg.has_value() || p.dec_deg.has_value();
+  if (has_horizontal && has_equatorial) {
+    throw domain::CaptureException(
+        domain::ErrorCode::InvalidArgument,
+        "Apontamento incoerente: não misture coordenadas horizontais (az/el) com equatoriais "
+        "(ra/dec) na mesma sessão.");
+  }
+
   if (p.frame.has_value()) {
     const auto& f = *p.frame;
     if (f != "AltAz" && f != "ICRS" && f != "J2000" && f != "Galactic") {
@@ -87,6 +97,23 @@ void validate_pointing(const domain::Pointing& p) {
           domain::ErrorCode::InvalidArgument,
           "Referencial de apontamento inválido: '" + f +
               "' (suportados: AltAz, ICRS, J2000, Galactic).");
+    }
+    if (f == "AltAz" && has_equatorial) {
+      throw domain::CaptureException(
+          domain::ErrorCode::InvalidArgument,
+          "Apontamento incoerente: referencial 'AltAz' não aceita coordenadas ra_deg/dec_deg.");
+    }
+    if ((f == "ICRS" || f == "J2000") && has_horizontal) {
+      throw domain::CaptureException(
+          domain::ErrorCode::InvalidArgument,
+          "Apontamento incoerente: referencial '" + f +
+              "' não aceita coordenadas az_deg/el_deg.");
+    }
+    if (f == "Galactic" && (has_horizontal || has_equatorial)) {
+      throw domain::CaptureException(
+          domain::ErrorCode::InvalidArgument,
+          "Apontamento incoerente: referencial 'Galactic' não aceita az/el nem ra/dec "
+          "(coordenadas galácticas l/b ainda não modeladas).");
     }
   }
 }

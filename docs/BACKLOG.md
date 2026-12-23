@@ -11,7 +11,8 @@
 
 - **HC-006 (Concluído)**: Suporte completo a `cf32_le` (8 bytes/amostra, preservação bit a bit, contabilização diagnóstica de não finitos sem substituição silenciosa), validação estrita RFC 3339 com normalização para UTC, apontamento da antena via CLI (`--az-deg`, `--el-deg`, `--ra-deg`, `--dec-deg`, `--pointing-frame`), `.clang-format`, `.clang-tidy`, preset `tsan` e workflow CI GitHub Actions. *(Nota: `spaceGhost-spectrum v0.1.0` ainda aceita apenas `cu8`, rejeitando `cf32_le` explicitamente.)*
 
-- **HC-007 (Concluído — Offline / Driver Simulado)**: Adaptador opcional `RtlSdrSampleSource` (`include/herculoids/infrastructure/sources/rtlsdr/`), opção CMake `HERCULOIDS_ENABLE_RTLSDR=OFF` por padrão, fila limitada produtor-consumidor com contabilidade explícita de perdas observáveis e indeterminadas, RAII seguro de cancelamento/fechamento, subcomandos CLI `list-devices` e `acquire`, e suíte de testes sem hardware (`FakeRtlSdrDriver`) validada sob Debug, Release, ASan/UBSan e ThreadSanitizer.
+- **HC-007 (Concluído — Offline / Driver Simulado)**: Adaptador opcional `RtlSdrSampleSource` (`include/herculoids/infrastructure/sources/rtlsdr/`), opção CMake `HERCULOIDS_ENABLE_RTLSDR=OFF` por padrão, fila limitada produtor-consumidor com parada segura em saturação e contabilidade explícita de perdas observáveis e indeterminadas, RAII seguro de cancelamento/fechamento, subcomandos CLI `list-devices` e `acquire`, e suíte de testes sem hardware (`FakeRtlSdrDriver`) validada sob Debug, Release, ASan/UBSan e ThreadSanitizer.
+- **HC-REL-001 (Concluído — Local)**: Auditoria final, correção dos warnings de Release (`ftruncate`/`pwrite`), política conservadora de parada em saturação da fila RTL-SDR, coerência de referenciais de apontamento, versão candidata `0.7.0` (`--version`), empacotamento `CPack` Linux `x86_64` validado em ambiente limpo e documentação de release ([RELEASE_v0.7.0.md](RELEASE_v0.7.0.md)).
 
 ## Pendências Posteriores à Pré-Release Técnica
 

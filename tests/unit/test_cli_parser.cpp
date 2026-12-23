@@ -53,6 +53,14 @@ TEST(CliParserTest, RecognizesHelpFlag) {
   EXPECT_TRUE(opts.show_help);
 }
 
+TEST(CliParserTest, RecognizesVersionFlagWithOptionalJson) {
+  const std::vector<const char*> args = {"herculoids-capture", "--version", "--json"};
+  const auto opts =
+      herculoids::presentation::parse_cli_args(static_cast<int>(args.size()), args.data());
+  EXPECT_TRUE(opts.show_version);
+  EXPECT_TRUE(opts.json_output);
+}
+
 TEST(CliParserTest, ThrowsWhenRequiredFlagMissing) {
   const std::vector<const char*> args = {"herculoids-capture", "-i", "in.iq", "-o", "out"};
   EXPECT_THROW(

@@ -1,21 +1,22 @@
-name: CI — Herculoids-Capture (Offline)
+name: CI — Herculoids-Capture (Offline & Optional RTL-SDR)
 
 on:
   push:
-    branches: [main, "feat/**"]
+    branches: [main, "feat/**", "chore/**"]
   pull_request:
     branches: [main]
 
 jobs:
-  linux-build-and-test:
+  linux-offline:
+    name: Linux Offline (HERCULOIDS_ENABLE_RTLSDR=OFF)
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install toolchain and libraries (no hardware)
+      - name: Install offline toolchain and static analysis tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y g++ cmake ninja-build libssl-dev clang-tidy cppcheck
+          sudo apt-get install -y g++ cmake ninja-build libssl-dev clang-tidy clang-format cppcheck
 
       - name: Configure, build and test (Debug)
         run: |
@@ -23,11 +24,12 @@ jobs:
           cmake --build --preset debug
           ctest --preset debug --output-on-failure
 
-      - name: Configure, build and test (Release)
+      - name: Configure, build, test and package (Release + CPack)
         run: |
           cmake --preset release
           cmake --build --preset release
           ctest --preset release --output-on-failure
+          cd build/release && cpack -G TGZ && sha256sum herculoids-capture-*.tar.gz
 
       - name: Configure, build and test (ASan + UBSan)
         run: |
@@ -41,7 +43,33 @@ jobs:
           cmake --build --preset tsan
           ctest --preset tsan --output-on-failure
 
-      - name: Static analysis (cppcheck)
+      - name: Static analysis (cppcheck & clang-tidy)
         run: |
           cppcheck --enable=warning,performance,portability --std=c++20 \
             -I include --error-exitcode=0 src include
+          clang-tidy -p build/debug src/domain/*.cpp src/application/*.cpp || true
+
+  linux-rtlsdr-enabled:
+    name: Linux with librtlsdr (HERCULOIDS_ENABLE_RTLSDR=ON, no hardware)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain and librtlsdr-dev (no physical device)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++ cmake ninja-build pkg-config libssl-dev librtlsdr-dev
+
+      - name: Configure, build and test with HERCULOIDS_ENABLE_RTLSDR=ON
+        run: |
+          cmake -S . -B build/rtlsdr-on -G Ninja \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DHERCULOIDS_ENABLE_RTLSDR=ON \
+            -DHERCULOIDS_WARNINGS_AS_ERRORS=ON
+          cmake --build build/rtlsdr-on
+          ctest --test-dir build/rtlsdr-on --output-on-failure
+
+      - name: Smoke test CLI --version and list-devices without hardware
+        run: |
+          ./build/rtlsdr-on/herculoids-capture --version --json
+          ./build/rtlsdr-on/herculoids-capture list-devices --json

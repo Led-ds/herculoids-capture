@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 
 project(herculoids_capture
-  VERSION 0.4.0
+  VERSION 0.7.0
   DESCRIPTION "Hydra21 Herculoids-Capture — I/Q signal acquisition, lifecycle, limits, persistence, integrity & interoperability"
   LANGUAGES CXX
 )
@@ -170,3 +170,30 @@ if(HERCULOIDS_BUILD_TESTS)
   include(GoogleTest)
   gtest_discover_tests(herculoids_unit_tests)
 endif()
+
+# Instalação e empacotamento offline (CPack TGZ)
+include(GNUInstallDirs)
+install(TARGETS herculoids-capture
+  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
+install(FILES
+  README.md
+  CHANGELOG.md
+  docs/RELEASE_v0.7.0.md
+  docs/CONTRACT_PYTHON_PROVISIONAL.md
+  docs/PHYSICAL_HOMOLOGATION_PLAN.md
+  DESTINATION ${CMAKE_INSTALL_DOCDIR}
+)
+install(FILES
+  schemas/manifest.capture-v1.schema.json
+  schemas/manifest.v0.1.0-provisional.schema.json
+  DESTINATION ${CMAKE_INSTALL_DATADIR}/herculoids-capture/schemas
+)
+
+set(CPACK_PACKAGE_NAME "herculoids-capture")
+set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "${PROJECT_DESCRIPTION}")
+set(CPACK_GENERATOR "TGZ")
+set(CPACK_SYSTEM_NAME "${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}")
+set(CPACK_PACKAGE_FILE_NAME "${CPACK_PACKAGE_NAME}-${CPACK_PACKAGE_VERSION}-${CPACK_SYSTEM_NAME}")
+include(CPack)

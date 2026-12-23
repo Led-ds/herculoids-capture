@@ -4,7 +4,13 @@ Registro das entregas da baseline offline de aquisição e persistência I/Q do 
 
 > **Licença do projeto**: pendente de definição formal pelo responsável do repositório (nenhuma licença foi atribuída automaticamente).
 
-## [Unreleased — feat/hc-005-007-capture-completion]
+## [0.7.0] — 2026-12-23 — Pré-Release Técnica Offline (HC-005 a HC-REL-001)
+
+### HC-REL-001 — Auditoria Final, Endurecimento e Empacotamento `0.7.0`
+- Correção real dos warnings de `ftruncate` e `pwrite` no build Release (`src/infrastructure/sigmf_session_repository.cpp`) com tratamento de `EINTR`, escritas parciais e propagação tipada de erro.
+- Política conservadora de parada segura em saturação da fila limitada do adaptador RTL-SDR (`ErrorCode::LimitExceeded`, sem descarte silencioso, sem preenchimento artificial e sem promoção de sessão com lacunas).
+- Validação de coerência entre referenciais de apontamento (`AltAz`, `ICRS`, `J2000`, `Galactic`) e coordenadas informadas.
+- Adicionada flag `--version` (`-V`) com suporte a `--json`, regras `CMake install` + `CPack` (`TGZ`), job de CI com `HERCULOIDS_ENABLE_RTLSDR=ON` (sem hardware) e [RELEASE_v0.7.0.md](docs/RELEASE_v0.7.0.md).
 
 ### HC-005 — Alinhamento e Homologação Contratual
 - Validação integrada ponta a ponta entre `herculoids-capture`, `spaceGhost-spectrum v0.1.0` (`SG-002.2`) e verificação de compatibilidade com `impossibles-observatory v0.6.0` (`IO-006`) em [HOMOLOGATION_HC005.md](docs/HOMOLOGATION_HC005.md) e [ADR-0007](docs/adr/ADR-0007-capture-v1-alignment-and-origin-ingestion-separation.md).

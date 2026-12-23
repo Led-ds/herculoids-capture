@@ -231,6 +231,26 @@ TEST(HC006PointingTest, PersistsValidPointingAndRejectsOutOfRangeCoordinates) {
     };
     EXPECT_THROW((void)service.execute(req), herculoids::domain::CaptureException);
   }
+
+  // Combinações incoerentes de referencial e coordenadas devem ser rejeitadas
+  const std::vector<herculoids::domain::Pointing> incoherent = {
+      {.ra_deg = 120.0, .dec_deg = 10.0, .az_deg = std::nullopt, .el_deg = std::nullopt, .frame = "AltAz"},
+      {.ra_deg = std::nullopt, .dec_deg = std::nullopt, .az_deg = 90.0, .el_deg = 45.0, .frame = "ICRS"},
+      {.ra_deg = std::nullopt, .dec_deg = std::nullopt, .az_deg = 90.0, .el_deg = 45.0, .frame = "J2000"},
+      {.ra_deg = 120.0, .dec_deg = 10.0, .az_deg = std::nullopt, .el_deg = std::nullopt, .frame = "Galactic"},
+      {.ra_deg = 120.0, .dec_deg = std::nullopt, .az_deg = 90.0, .el_deg = std::nullopt, .frame = std::nullopt},
+  };
+  for (std::size_t i = 0; i < incoherent.size(); ++i) {
+    herculoids::infrastructure::FileIqSampleSource src(fixture);
+    herculoids::application::ReplaySessionService service(src, repo, id_gen);
+    herculoids::domain::ReplayRequest req;
+    req.output_root = tmp.path();
+    req.session_id = "pointing-bad-frame-" + std::to_string(i);
+    req.sample_rate_hz = 8000.0;
+    req.pointing = incoherent[i];
+    EXPECT_THROW((void)service.execute(req), herculoids::domain::CaptureException)
+        << "Should reject incoherent pointing case " << i;
+  }
 }
 
 TEST(HC006CliTest, ParsesFormatAndPointingFlags) {

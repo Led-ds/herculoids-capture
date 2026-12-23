@@ -361,7 +361,8 @@ TEST(HC007RtlSdrTest, CooperativeCancellationStopsCleanlyWithoutPromotingPartial
   EXPECT_FALSE(driver.telemetry().closed_while_callback_active.load());
 }
 
-TEST(HC007RtlSdrTest, QueuePressureExplicitlyRecordsObservableDroppedBlocks) {
+TEST(HC007RtlSdrTest, QueuePressureTriggersConservativeSafeStopAndNeverPromotesLossySession) {
+  TempDirGuard tmp("queue_saturation");
   const std::vector<RtlSdrDeviceInfo> devs = {{0, "Fake RTL2832U", "Hydra", "Sim", "0001"}};
   // 20 blocos entregues rapidamente para uma fila de capacidade 1 enquanto o consumidor atrasa
   std::vector<std::vector<std::uint8_t>> burst(20, std::vector<std::uint8_t>(16, 0x80U));
@@ -370,19 +371,44 @@ TEST(HC007RtlSdrTest, QueuePressureExplicitlyRecordsObservableDroppedBlocks) {
   RtlSdrConfig cfg;
   cfg.center_frequency_hz = 1420405800U;
   cfg.sample_rate_hz = 8000U;
-  cfg.max_samples = 8U;
+  cfg.max_samples = 160U;
   cfg.queue_capacity_blocks = 1U;
   cfg.read_block_bytes = 16U;
 
-  RtlSdrSampleSource source(driver, cfg);
-  std::this_thread::sleep_for(std::chrono::milliseconds(20));
-  std::vector<std::uint8_t> buf(16);
-  const auto chunk = source.read_chunk(buf, 8);
-  EXPECT_EQ(chunk.sample_count, 8U);
+  {
+    RtlSdrSampleSource source(driver, cfg);
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
 
-  const auto rep = source.report();
-  EXPECT_GT(rep.observable_dropped_blocks, 0U);
-  EXPECT_EQ(rep.observable_dropped_bytes, rep.observable_dropped_blocks * 16U);
+    herculoids::infrastructure::SigMfSessionRepository repo;
+    herculoids::infrastructure::DefaultSessionIdGenerator id_gen;
+    herculoids::application::ReplaySessionService service(source, repo, id_gen);
+
+    herculoids::domain::ReplayRequest req;
+    req.output_root = tmp.path();
+    req.session_id = "rtlsdr-saturated";
+    req.sample_rate_hz = 8000.0;
+    req.chunk_samples = 8;
+
+    EXPECT_THROW(
+        {
+          try {
+            (void)service.execute(req);
+          } catch (const herculoids::domain::CaptureException& ex) {
+            EXPECT_EQ(ex.code(), herculoids::domain::ErrorCode::LimitExceeded);
+            throw;
+          }
+        },
+        herculoids::domain::CaptureException);
+
+    const auto rep = source.report();
+    EXPECT_GT(rep.observable_dropped_blocks, 0U);
+    EXPECT_EQ(rep.observable_dropped_bytes, rep.observable_dropped_blocks * 16U);
+  }
+
+  // Sessão com perda por saturação jamais pode ser promovida como concluída
+  EXPECT_FALSE(std::filesystem::exists(tmp.path() / "rtlsdr-saturated"));
+  EXPECT_TRUE(driver.telemetry().closed.load());
+  EXPECT_FALSE(driver.telemetry().closed_while_callback_active.load());
 }
 
 TEST(HC007RtlSdrTest, ParsesListDevicesAndAcquireCliCommands) {

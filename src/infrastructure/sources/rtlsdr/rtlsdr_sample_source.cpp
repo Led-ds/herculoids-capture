@@ -171,10 +171,21 @@ void RtlSdrSampleSource::on_driver_block(const std::uint8_t* data, std::size_t l
     return;
   }
 
-  // Política explícita de fila limitada: callback USB nunca bloqueia; descarte é contabilizado.
+  // Política conservadora HC-REL-001: callback USB nunca bloqueia; em saturação da fila limitada,
+  // contabiliza a perda observável e dispara parada segura para impedir promoção de sessão com
+  // lacunas como captura contínua e cientificamente válida (nunca preenche lacunas com zeros).
   if (queue_.size() >= config_.queue_capacity_blocks) {
     dropped_blocks_.fetch_add(1U, std::memory_order_relaxed);
     dropped_bytes_.fetch_add(len, std::memory_order_relaxed);
+    if (!producer_error_.has_value()) {
+      producer_error_ =
+          "Saturação da fila limitada RTL-SDR (backpressure): perda observável detectada; "
+          "captura interrompida por política conservadora sem preenchimento artificial.";
+      producer_error_code_ = domain::ErrorCode::LimitExceeded;
+    }
+    stop_requested_.store(true, std::memory_order_release);
+    (void)device_->cancel_async();
+    cv_.notify_all();
     return;
   }
 
@@ -240,18 +251,19 @@ domain::SampleChunk RtlSdrSampleSource::read_chunk(std::span<std::uint8_t> buffe
       throw domain::CaptureException(domain::ErrorCode::Cancelled, cancellation_->reason());
     }
 
+    if (producer_error_.has_value()) {
+      const std::string err = *producer_error_;
+      const domain::ErrorCode err_code = producer_error_code_;
+      lock.unlock();
+      stop_and_join();
+      throw domain::CaptureException(err_code, err);
+    }
+
     if (!queue_.empty()) {
       pending_ = std::move(queue_.front());
       queue_.pop_front();
       pending_offset_ = 0;
       continue;
-    }
-
-    if (producer_error_.has_value()) {
-      const std::string err = *producer_error_;
-      lock.unlock();
-      stop_and_join();
-      throw domain::CaptureException(domain::ErrorCode::InputReadError, err);
     }
 
     if (producer_done_) {

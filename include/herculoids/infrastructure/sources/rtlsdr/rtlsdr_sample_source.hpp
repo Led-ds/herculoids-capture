@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "herculoids/domain/cancellation.hpp"
+#include "herculoids/domain/capture_error.hpp"
 #include "herculoids/domain/ports.hpp"
 #include "herculoids/infrastructure/sources/rtlsdr/rtlsdr_driver.hpp"
 
@@ -104,6 +105,7 @@ class RtlSdrSampleSource final : public domain::ISampleSource {
   std::uint64_t max_bytes_ = 0;
   bool producer_done_ = false;
   std::optional<std::string> producer_error_;
+  domain::ErrorCode producer_error_code_ = domain::ErrorCode::InputReadError;
   std::atomic<bool> stop_requested_{false};
   std::atomic<std::uint64_t> dropped_blocks_{0};
   std::atomic<std::uint64_t> dropped_bytes_{0};

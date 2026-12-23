@@ -137,6 +137,8 @@ CliOptions parse_cli_args(int argc, const char* const* argv) {
     if (arg == "-h" || arg == "--help") {
       opts.show_help = true;
       return opts;
+    } else if (arg == "-V" || arg == "--version") {
+      opts.show_version = true;
     } else if (arg == "--json") {
       opts.json_output = true;
     } else if (arg == "--verify") {
@@ -238,7 +240,7 @@ CliOptions parse_cli_args(int argc, const char* const* argv) {
     }
   }
 
-  if (opts.command == CliCommand::ListDevices) {
+  if (opts.show_version || opts.command == CliCommand::ListDevices) {
     return opts;
   }
 
@@ -287,7 +289,8 @@ CliOptions parse_cli_args(int argc, const char* const* argv) {
 }
 
 void print_usage(std::ostream& out, const char* program_name) {
-  out << "Herculoids-Capture (HC-003 / capture/1) — I/Q replay, lifecycle, limits, diagnostics & verification\n\n"
+  out << "Herculoids-Capture v" << domain::kAppVersion
+      << " (capture/1) — I/Q replay, lifecycle, limits, diagnostics & verification\n\n"
       << "Usage:\n"
       << "  " << program_name
       << " [replay] --input <file.iq> --output <sessions_dir> --sample-rate <hz> [options]\n"
@@ -326,6 +329,7 @@ void print_usage(std::ostream& out, const char* program_name) {
       << "Verify arguments:\n"
       << "  -s, --session <dir>           Published session directory to verify\n"
       << "  --verify <dir>                Shortcut for 'verify --session <dir>'\n"
+      << "  -V, --version                 Show binary version and compiled capabilities\n"
       << "  -h, --help                    Show this help message\n\n"
       << "Exit codes:\n"
       << "  0    Success\n"

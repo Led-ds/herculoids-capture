@@ -110,8 +110,45 @@ class ExclusiveSessionLock {
           st_fd.st_dev == st_path.st_dev && st_fd.st_ino == st_path.st_ino) {
         fd_ = fd;
         const std::string pid_line = "pid=" + std::to_string(::getpid()) + "\n";
-        (void)::ftruncate(fd_, 0);
-        (void)::pwrite(fd_, pid_line.data(), pid_line.size(), 0);
+
+        // Trunca o arquivo de lock tratando EINTR e verificando o retorno efetivamente.
+        int trunc_rc = 0;
+        do {
+          trunc_rc = ::ftruncate(fd_, 0);
+        } while (trunc_rc != 0 && errno == EINTR);
+        if (trunc_rc != 0) {
+          const int err = errno;
+          release();
+          throw domain::CaptureException(
+              map_errno_to_error_code(err),
+              "Falha ao truncar lock da sessão '" + lock_path_.string() +
+                  "': " + std::strerror(err));
+        }
+
+        // Escreve o PID completo tratando escritas parciais e interrupções EINTR.
+        std::size_t written = 0;
+        while (written < pid_line.size()) {
+          const ssize_t n = ::pwrite(fd_, pid_line.data() + written, pid_line.size() - written,
+                                     static_cast<off_t>(written));
+          if (n < 0) {
+            if (errno == EINTR) {
+              continue;
+            }
+            const int err = errno;
+            release();
+            throw domain::CaptureException(
+                map_errno_to_error_code(err),
+                "Falha ao gravar PID no lock da sessão '" + lock_path_.string() +
+                    "': " + std::strerror(err));
+          }
+          if (n == 0) {
+            release();
+            throw domain::CaptureException(
+                domain::ErrorCode::OutputError,
+                "Escrita incompleta (0 bytes) no lock da sessão: " + lock_path_.string());
+          }
+          written += static_cast<std::size_t>(n);
+        }
         return;
       }
 

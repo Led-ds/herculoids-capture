@@ -13,10 +13,11 @@
 
 namespace herculoids::domain {
 
+inline constexpr const char* kAppVersion = "0.7.0";
 inline constexpr const char* kContractVersion = "capture/1";
 inline constexpr const char* kProvisionalContractVersion = "0.1.0-provisional";
 inline constexpr const char* kSigMfVersion = "1.2.0";
-inline constexpr const char* kRecorderName = "herculoids-capture/0.4.0";
+inline constexpr const char* kRecorderName = "herculoids-capture/0.7.0";
 inline constexpr std::size_t kDefaultChunkSamples = 4096U;
 
 /**

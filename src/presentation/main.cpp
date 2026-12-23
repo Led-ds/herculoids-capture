@@ -76,6 +76,27 @@ int main(int argc, char* argv[]) {
       return 0;
     }
 
+    if (opts.show_version) {
+      const bool rtlsdr_on = herculoids::infrastructure::rtlsdr::is_rtlsdr_compiled_in();
+      if (json_output) {
+        std::cout << nlohmann::json{
+                         {"name", "herculoids-capture"},
+                         {"version", herculoids::domain::kAppVersion},
+                         {"contract_version", herculoids::domain::kContractVersion},
+                         {"sigmf_version", herculoids::domain::kSigMfVersion},
+                         {"rtlsdr_compiled_in", rtlsdr_on},
+                     }
+                         .dump(2)
+                  << "\n";
+      } else {
+        std::cout << "herculoids-capture " << herculoids::domain::kAppVersion
+                  << " (contract: " << herculoids::domain::kContractVersion
+                  << ", sigmf: " << herculoids::domain::kSigMfVersion
+                  << ", rtlsdr: " << (rtlsdr_on ? "ON" : "OFF") << ")\n";
+      }
+      return 0;
+    }
+
     if (opts.command == herculoids::presentation::CliCommand::ListDevices) {
       auto driver = herculoids::infrastructure::rtlsdr::make_system_rtlsdr_driver();
       if (!driver) {
