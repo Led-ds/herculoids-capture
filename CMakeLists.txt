@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 
 project(herculoids_capture
-  VERSION 0.4.0
+  VERSION 0.7.0
   DESCRIPTION "Hydra21 Herculoids-Capture — I/Q signal acquisition, lifecycle, limits, persistence, integrity & interoperability"
   LANGUAGES CXX
 )
@@ -13,6 +13,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(HERCULOIDS_BUILD_TESTS "Build unit and acceptance tests" ON)
 option(HERCULOIDS_ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+option(HERCULOIDS_ENABLE_TSAN "Enable ThreadSanitizer (mutually exclusive with ASan)" OFF)
+option(HERCULOIDS_ENABLE_RTLSDR "Enable optional librtlsdr hardware driver support" OFF)
 option(HERCULOIDS_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 
 # Pinned dependency versions
@@ -42,12 +44,15 @@ add_library(herculoids_core STATIC
   src/domain/path_security.cpp
   src/domain/sample_format.cpp
   src/domain/session_state.cpp
+  src/domain/time_validation.cpp
   src/application/replay_session_service.cpp
   src/application/verify_session_service.cpp
   src/infrastructure/file_iq_sample_source.cpp
   src/infrastructure/sha_hasher.cpp
   src/infrastructure/sigmf_session_repository.cpp
   src/infrastructure/sigmf_session_verifier.cpp
+  src/infrastructure/sources/rtlsdr/rtlsdr_driver.cpp
+  src/infrastructure/sources/rtlsdr/rtlsdr_sample_source.cpp
   src/infrastructure/system_clock.cpp
   src/presentation/cli_parser.cpp
 )
@@ -57,12 +62,22 @@ target_include_directories(herculoids_core
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
 )
 
+find_package(Threads REQUIRED)
+
 target_link_libraries(herculoids_core
   PUBLIC
     nlohmann_json::nlohmann_json
   PRIVATE
     OpenSSL::Crypto
+    Threads::Threads
 )
+
+if(HERCULOIDS_ENABLE_RTLSDR)
+  find_package(PkgConfig REQUIRED)
+  pkg_check_modules(RTLSDR REQUIRED IMPORTED_TARGET librtlsdr)
+  target_link_libraries(herculoids_core PRIVATE PkgConfig::RTLSDR)
+  target_compile_definitions(herculoids_core PRIVATE HERCULOIDS_WITH_RTLSDR=1)
+endif()
 
 function(herculoids_apply_compile_options target_name)
   if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
@@ -77,9 +92,15 @@ function(herculoids_apply_compile_options target_name)
     if(HERCULOIDS_WARNINGS_AS_ERRORS)
       target_compile_options(${target_name} PRIVATE -Werror)
     endif()
+    if(HERCULOIDS_ENABLE_SANITIZERS AND HERCULOIDS_ENABLE_TSAN)
+      message(FATAL_ERROR "HERCULOIDS_ENABLE_SANITIZERS (ASan/UBSan) and HERCULOIDS_ENABLE_TSAN cannot be enabled together.")
+    endif()
     if(HERCULOIDS_ENABLE_SANITIZERS)
       target_compile_options(${target_name} PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
       target_link_options(${target_name} PRIVATE -fsanitize=address,undefined)
+    elseif(HERCULOIDS_ENABLE_TSAN)
+      target_compile_options(${target_name} PRIVATE -fsanitize=thread -fno-omit-frame-pointer)
+      target_link_options(${target_name} PRIVATE -fsanitize=thread)
     endif()
   endif()
 endfunction()
@@ -128,6 +149,8 @@ if(HERCULOIDS_BUILD_TESTS)
     tests/unit/test_acceptance_hc002.cpp
     tests/unit/test_acceptance_hc003.cpp
     tests/unit/test_resilience_hc004.cpp
+    tests/unit/test_hc006_cf32_time_pointing.cpp
+    tests/unit/test_hc007_rtlsdr.cpp
   )
 
   target_link_libraries(herculoids_unit_tests
@@ -147,3 +170,30 @@ if(HERCULOIDS_BUILD_TESTS)
   include(GoogleTest)
   gtest_discover_tests(herculoids_unit_tests)
 endif()
+
+# Instalação e empacotamento offline (CPack TGZ)
+include(GNUInstallDirs)
+install(TARGETS herculoids-capture
+  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
+install(FILES
+  README.md
+  CHANGELOG.md
+  docs/RELEASE_v0.7.0.md
+  docs/CONTRACT_PYTHON_PROVISIONAL.md
+  docs/PHYSICAL_HOMOLOGATION_PLAN.md
+  DESTINATION ${CMAKE_INSTALL_DOCDIR}
+)
+install(FILES
+  schemas/manifest.capture-v1.schema.json
+  schemas/manifest.v0.1.0-provisional.schema.json
+  DESTINATION ${CMAKE_INSTALL_DATADIR}/herculoids-capture/schemas
+)
+
+set(CPACK_PACKAGE_NAME "herculoids-capture")
+set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "${PROJECT_DESCRIPTION}")
+set(CPACK_GENERATOR "TGZ")
+set(CPACK_SYSTEM_NAME "${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}")
+set(CPACK_PACKAGE_FILE_NAME "${CPACK_PACKAGE_NAME}-${CPACK_PACKAGE_VERSION}-${CPACK_SYSTEM_NAME}")
+include(CPack)

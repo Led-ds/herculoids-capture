@@ -1,14 +1,16 @@
-# Herculoids-Capture
+# Herculoids-Capture (`v0.7.0` — Pré-Release Técnica Offline)
 
 Módulo C++20 de aquisição de sinais I/Q e persistência de sessões do ecossistema **Hydra21**.
 
-## Escopo das Entregas (HC-001 a HC-004)
+> **Aviso**: a versão `0.7.0` é uma **pré-release técnica offline** (`HERCULOIDS_ENABLE_RTLSDR=OFF`). Não representa um instrumento cientificamente calibrado nem homologado em observações astronômicas reais.
 
-- **HC-001**: Reprodução em blocos limitados (*streaming*) de arquivos I/Q SigMF `cu8` e publicação atômica de sessões locais.
-- **HC-002**: Persistência de múltiplos segmentos (`--segment-samples` + `recording.sigmf-collection`), conciliação SigMF `1.2.0` ↔ `capture/1` ([manifest.capture-v1.schema.json](schemas/manifest.capture-v1.schema.json)), verificador de integridade (`verify --session <dir>`) e segurança de caminhos/symlinks.
-- **HC-003**: Máquina de estados formal, cancelamento cooperativo (`SIGINT`/`SIGTERM`), limites operacionais, validação de disco, lock concorrente, OpenSSL `libcrypto` 3.0.2 (Apache-2.0) e diagnósticos (`--json`, `--diagnostics-dir`).
-- **HC-004**: Testes multiprocesso reais e recuperação segura após `SIGKILL` (sem tocar sessões ou processos irmãos ativos), compatibilidade explícita opt-in `--contract-version 0.1.0-provisional` e validação ponta a ponta com executáveis reais do `spaceGhost-spectrum` ([INTEROPERABILITY_HC004.md](docs/INTEROPERABILITY_HC004.md)).
-- Sem dependência de hardware SDR físico, `librtlsdr` ou FFT.
+## Escopo das Entregas (HC-001 a HC-007 + HC-REL-001)
+
+- **HC-001..HC-004**: Replay streaming SigMF `cu8`, multi-segmento + `recording.sigmf-collection`, verificador `verify`, máquina de estados, cancelamento cooperativo, limites, OpenSSL 3.0.2, lock multiprocesso recuperável após `SIGKILL` e interoperabilidade real.
+- **HC-005**: Homologação técnica ponta a ponta de `capture/1` (segmento único e multissegmento) com `spaceGhost-spectrum v0.1.0` e compatibilidade com `impossibles-observatory v0.6.0` ([HOMOLOGATION_HC005.md](docs/HOMOLOGATION_HC005.md)).
+- **HC-006**: Suporte a `cf32_le`, validação estrita RFC 3339, apontamento validado com coerência de referencial, `.clang-format`, `.clang-tidy`, preset `tsan` e CI GitHub Actions.
+- **HC-007**: Adaptador opcional `RtlSdrSampleSource` (`HERCULOIDS_ENABLE_RTLSDR=OFF` por padrão), fila limitada com parada segura em saturação, CLI `list-devices` e `acquire`, e plano de homologação física ([PHYSICAL_HOMOLOGATION_PLAN.md](docs/PHYSICAL_HOMOLOGATION_PLAN.md)).
+- **HC-REL-001**: Versão candidata `0.7.0`, `--version`, empacotamento `CMake install` / `CPack` (`TGZ`) e nota de release ([RELEASE_v0.7.0.md](docs/RELEASE_v0.7.0.md)).
 
 ## Documentos de Referência Ausentes
 
@@ -92,6 +94,9 @@ ctest --preset asan-ubsan --output-on-failure
 
 ## Documentação Adicional
 
+- [Nota de Pré-Release v0.7.0](docs/RELEASE_v0.7.0.md)
+- [Homologação Contratual HC-005](docs/HOMOLOGATION_HC005.md)
+- [Plano de Homologação Física (RTL-SDR)](docs/PHYSICAL_HOMOLOGATION_PLAN.md)
 - [Interoperabilidade C++ ↔ Python (HC-004)](docs/INTEROPERABILITY_HC004.md)
 - [Contrato Provisório com Python](docs/CONTRACT_PYTHON_PROVISIONAL.md)
 - [Governança e Decisões](docs/GOVERNANCE.md)

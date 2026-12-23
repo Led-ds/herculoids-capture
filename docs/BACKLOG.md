@@ -7,14 +7,16 @@
 - **HC-003 (Concluído)**: Máquina de estados formal (`SessionStateMachine`), cancelamento cooperativo (`CancellationToken` + `SIGINT`/`SIGTERM`), preservação de diagnósticos (`--diagnostics-dir`) sem promover sessões incompletas, limites operacionais (bloco, buffer, segmento, sessão, espaço livre em disco), lock exclusivo concorrente por `session_id`, substituição de SHA-256/512 próprios por OpenSSL `libcrypto` 3.0.2 (Apache-2.0), separação de logs (`stderr`) e saída estruturada (`--json` em `stdout`), documentação Doxygen em português e benchmark controlado.
 - **HC-004 (Concluído)**: Resiliência multiprocesso real (`fork`/`exec` concorrendo pelo mesmo `session_id`) e recuperação segura após `SIGKILL` (lock `flock` com verificação de inode + limpeza de staging órfão sem tocar processos ativos), opção explícita `--contract-version 0.1.0-provisional` (single-segment) mantendo `capture/1` como padrão, e validação ponta a ponta com executáveis reais do `spaceGhost-spectrum` (`+2.000 Hz`, `-2.000 Hz` I/Q invertido, rejeição de corrupção, `fc = null` relativo e preservação de hashes), com incompatibilidades de `capture/1` e multi-segmento documentadas em [INTEROPERABILITY_HC004.md](INTEROPERABILITY_HC004.md).
 
-## Próximas Etapas (Propostas — Evolução C++ Temporariamente Suspensa Aguardando Alinhamento Python)
+- **HC-005 (Concluído — Homologação Técnica)**: Validação real ponta a ponta de `capture/1` (segmento único e multissegmento) e `0.1.0-provisional` contra `spaceGhost-spectrum v0.1.0` (`SG-002.2`) e verificação de compatibilidade com `impossibles-observatory v0.6.0` (`IO-006`). Matriz, evidências e proposta de alinhamento com `RA21-DM-001` em [HOMOLOGATION_HC005.md](HOMOLOGATION_HC005.md) e [ADR-0007](adr/ADR-0007-capture-v1-alignment-and-origin-ingestion-separation.md). *(Ratificação formal do contrato permanece pendente de aprovação do responsável pelo Hydra21.)*
 
-- **HC-005 (Pendente de ratificação contratual conjunta e evolução do `spaceGhost-spectrum` SG-003)**:
-  - Confrontar `schemas/manifest.capture-v1.schema.json` com o Documento Mestre (`RA21-DM-001`) e o Caderno Técnico do `herculoids-capture` quando disponibilizados.
-  - Reexecutar a bateria integrada para `capture/1` e multi-segmento assim que o `spaceGhost-spectrum` implementar suporte a `segments[]` e `.sigmf-collection`.
-- **HC-006 — Suporte a `CF32_LE` e Validação Estrita de Metadados**:
-  - Suporte ao formato `cf32_le` (8 bytes/amostra complexa IEEE-754 float32) mantendo `cu8` intacto.
-  - Validação estrita RFC 3339 para `--utc-start` e suporte a `pointing` via CLI.
-  - Integração de `clang-tidy` / `cppcheck` em CI/container.
-- **HC-007 — Adaptador `librtlsdr` (Hardware Opcional)**:
-  - Novo adaptador `RtlSdrSampleSource` implementando `ISampleSource`, isolado atrás de opção CMake (`HERCULOIDS_ENABLE_RTLSDR=OFF` por padrão).
+- **HC-006 (Concluído)**: Suporte completo a `cf32_le` (8 bytes/amostra, preservação bit a bit, contabilização diagnóstica de não finitos sem substituição silenciosa), validação estrita RFC 3339 com normalização para UTC, apontamento da antena via CLI (`--az-deg`, `--el-deg`, `--ra-deg`, `--dec-deg`, `--pointing-frame`), `.clang-format`, `.clang-tidy`, preset `tsan` e workflow CI GitHub Actions. *(Nota: `spaceGhost-spectrum v0.1.0` ainda aceita apenas `cu8`, rejeitando `cf32_le` explicitamente.)*
+
+- **HC-007 (Concluído — Offline / Driver Simulado)**: Adaptador opcional `RtlSdrSampleSource` (`include/herculoids/infrastructure/sources/rtlsdr/`), opção CMake `HERCULOIDS_ENABLE_RTLSDR=OFF` por padrão, fila limitada produtor-consumidor com parada segura em saturação e contabilidade explícita de perdas observáveis e indeterminadas, RAII seguro de cancelamento/fechamento, subcomandos CLI `list-devices` e `acquire`, e suíte de testes sem hardware (`FakeRtlSdrDriver`) validada sob Debug, Release, ASan/UBSan e ThreadSanitizer.
+- **HC-REL-001 (Concluído — Local)**: Auditoria final, correção dos warnings de Release (`ftruncate`/`pwrite`), política conservadora de parada em saturação da fila RTL-SDR, coerência de referenciais de apontamento, versão candidata `0.7.0` (`--version`), empacotamento `CPack` Linux `x86_64` validado em ambiente limpo e documentação de release ([RELEASE_v0.7.0.md](RELEASE_v0.7.0.md)).
+
+## Pendências Posteriores à Pré-Release Técnica
+
+- **Ratificação formal conjunta de `capture/1` (e proposta ADR-0007)** pelo responsável do Hydra21.
+- **Suporte a `cf32_le` no `spaceGhost-spectrum`** (atualmente `v0.1.0` aceita apenas `cu8`).
+- **Homologação física com receptor RTL-SDR real** ([PHYSICAL_HOMOLOGATION_PLAN.md](PHYSICAL_HOMOLOGATION_PLAN.md)) com `-DHERCULOIDS_ENABLE_RTLSDR=ON`.
+- **Definição da licença oficial do repositório** pelo responsável do projeto.

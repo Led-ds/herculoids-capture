@@ -13,6 +13,7 @@
 #include "herculoids/domain/capture_error.hpp"
 #include "herculoids/domain/path_security.hpp"
 #include "herculoids/domain/session_state.hpp"
+#include "herculoids/domain/time_validation.hpp"
 #include "herculoids/infrastructure/system_clock.hpp"
 
 namespace herculoids::application {
@@ -47,6 +48,7 @@ void persist_diagnostic_record(const std::optional<std::filesystem::path>& diagn
         {"bytes_processed", diag.bytes_processed},
         {"chunks_processed", diag.chunks_processed},
         {"segment_count", diag.segment_count},
+        {"non_finite_samples", diag.non_finite_samples},
         {"error_reason", diag.error_reason.has_value() ? nlohmann::json(*diag.error_reason)
                                                        : nlohmann::json(nullptr)},
     };
@@ -58,6 +60,61 @@ void persist_diagnostic_record(const std::optional<std::filesystem::path>& diagn
     }
   } catch (...) {
     // Registro de diagnóstico nunca deve mascarar a exceção primária ou impedir limpeza RAII.
+  }
+}
+
+void validate_pointing(const domain::Pointing& p) {
+  if (p.az_deg.has_value() && (!std::isfinite(*p.az_deg) || *p.az_deg < 0.0 || *p.az_deg >= 360.0)) {
+    throw domain::CaptureException(domain::ErrorCode::InvalidArgument,
+                                   "Apontamento az_deg deve ser finito no intervalo [0, 360).");
+  }
+  if (p.el_deg.has_value() && (!std::isfinite(*p.el_deg) || *p.el_deg < -90.0 || *p.el_deg > 90.0)) {
+    throw domain::CaptureException(domain::ErrorCode::InvalidArgument,
+                                   "Apontamento el_deg deve ser finito no intervalo [-90, 90].");
+  }
+  if (p.ra_deg.has_value() && (!std::isfinite(*p.ra_deg) || *p.ra_deg < 0.0 || *p.ra_deg >= 360.0)) {
+    throw domain::CaptureException(domain::ErrorCode::InvalidArgument,
+                                   "Apontamento ra_deg deve ser finito no intervalo [0, 360).");
+  }
+  if (p.dec_deg.has_value() && (!std::isfinite(*p.dec_deg) || *p.dec_deg < -90.0 || *p.dec_deg > 90.0)) {
+    throw domain::CaptureException(domain::ErrorCode::InvalidArgument,
+                                   "Apontamento dec_deg deve ser finito no intervalo [-90, 90].");
+  }
+
+  const bool has_horizontal = p.az_deg.has_value() || p.el_deg.has_value();
+  const bool has_equatorial = p.ra_deg.has_value() || p.dec_deg.has_value();
+  if (has_horizontal && has_equatorial) {
+    throw domain::CaptureException(
+        domain::ErrorCode::InvalidArgument,
+        "Apontamento incoerente: não misture coordenadas horizontais (az/el) com equatoriais "
+        "(ra/dec) na mesma sessão.");
+  }
+
+  if (p.frame.has_value()) {
+    const auto& f = *p.frame;
+    if (f != "AltAz" && f != "ICRS" && f != "J2000" && f != "Galactic") {
+      throw domain::CaptureException(
+          domain::ErrorCode::InvalidArgument,
+          "Referencial de apontamento inválido: '" + f +
+              "' (suportados: AltAz, ICRS, J2000, Galactic).");
+    }
+    if (f == "AltAz" && has_equatorial) {
+      throw domain::CaptureException(
+          domain::ErrorCode::InvalidArgument,
+          "Apontamento incoerente: referencial 'AltAz' não aceita coordenadas ra_deg/dec_deg.");
+    }
+    if ((f == "ICRS" || f == "J2000") && has_horizontal) {
+      throw domain::CaptureException(
+          domain::ErrorCode::InvalidArgument,
+          "Apontamento incoerente: referencial '" + f +
+              "' não aceita coordenadas az_deg/el_deg.");
+    }
+    if (f == "Galactic" && (has_horizontal || has_equatorial)) {
+      throw domain::CaptureException(
+          domain::ErrorCode::InvalidArgument,
+          "Apontamento incoerente: referencial 'Galactic' não aceita az/el nem ra/dec "
+          "(coordenadas galácticas l/b ainda não modeladas).");
+    }
   }
 }
 
@@ -185,6 +242,21 @@ domain::SessionSummary ReplaySessionService::execute(
     throw domain::CaptureException(domain::ErrorCode::InvalidArgument,
                                    "Center frequency must be finite and non-negative (Hz).");
   }
+  if (request.contract_version == domain::kProvisionalContractVersion &&
+      source_.format() != domain::SampleFormat::Cu8) {
+    throw domain::CaptureException(
+        domain::ErrorCode::InvalidArgument,
+        "Contract '0.1.0-provisional' supports only 'cu8'; use 'capture/1' for 'cf32_le'.");
+  }
+
+  std::optional<std::string> normalized_utc_start;
+  if (request.utc_start.has_value()) {
+    normalized_utc_start = domain::validate_and_normalize_rfc3339_utc(*request.utc_start);
+  }
+  if (request.pointing.has_value()) {
+    validate_pointing(*request.pointing);
+  }
+
   if (request.gain_db.has_value() && !std::isfinite(*request.gain_db)) {
     throw domain::CaptureException(domain::ErrorCode::InvalidArgument,
                                    "Gain must be a finite number (dB).");
@@ -231,11 +303,13 @@ domain::SessionSummary ReplaySessionService::execute(
 
   std::vector<std::uint8_t> chunk_buffer(request.chunk_samples * sample_bytes);
 
-  auto writer = repository_.begin_session(request.output_root, session_id, request.segment_samples);
+  auto writer = repository_.begin_session(request.output_root, session_id, request.segment_samples,
+                                          source_.format());
   state_machine.transition_to(domain::SessionState::Staging);
 
   std::uint64_t total_bytes = 0;
   std::uint64_t chunks_processed = 0;
+  std::uint64_t non_finite_samples = 0;
 
   try {
     state_machine.transition_to(domain::SessionState::Ingesting);
@@ -272,7 +346,12 @@ domain::SessionSummary ReplaySessionService::execute(
                   std::to_string(*request.limits.max_session_samples) + ").");
         }
 
-        writer->append_bytes(std::span<const std::uint8_t>(chunk_buffer.data(), chunk.byte_count));
+        const auto chunk_span =
+            std::span<const std::uint8_t>(chunk_buffer.data(), chunk.byte_count);
+        if (source_.format() == domain::SampleFormat::Cf32Le) {
+          non_finite_samples += domain::count_non_finite_cf32_le_samples(chunk_span);
+        }
+        writer->append_bytes(chunk_span);
         total_bytes = next_bytes;
         ++chunks_processed;
       }
@@ -295,15 +374,16 @@ domain::SessionSummary ReplaySessionService::execute(
     metadata.source_kind = source_.source_kind();
     metadata.format = source_.format();
     metadata.sample_rate_hz = request.sample_rate_hz;
-    metadata.utc_start = request.utc_start;
+    metadata.utc_start = normalized_utc_start;
     metadata.center_frequency_hz = request.center_frequency_hz;
     metadata.gain_db = request.gain_db;
-    metadata.pointing = std::nullopt;
+    metadata.pointing = request.pointing;
     metadata.description = request.description;
 
     domain::SessionSummary summary = writer->commit(metadata, chunks_processed, cancellation);
     state_machine.transition_to(domain::SessionState::Completed);
 
+    diagnostics.non_finite_samples = non_finite_samples;
     finalize_diagnostics(diagnostics, state_machine.current(), start_mono, summary.total_samples,
                          summary.total_bytes, summary.chunks_processed,
                          static_cast<std::uint64_t>(summary.segments.size()));

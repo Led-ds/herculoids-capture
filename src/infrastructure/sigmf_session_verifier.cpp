@@ -134,9 +134,19 @@ domain::VerificationReport SigMfSessionVerifier::verify(
     report.errors.push_back("manifest.json status must be 'completed'.");
   }
 
-  if (!manifest.contains("datatype") || !manifest["datatype"].is_string() ||
-      manifest["datatype"].get<std::string>() != "cu8") {
-    report.errors.push_back("manifest.json datatype must be 'cu8'.");
+  std::string datatype_str = "cu8";
+  std::size_t sample_size = 2U;
+  if (!manifest.contains("datatype") || !manifest["datatype"].is_string()) {
+    report.errors.push_back("manifest.json missing string field 'datatype'.");
+  } else {
+    datatype_str = manifest["datatype"].get<std::string>();
+    const auto parsed_fmt = domain::parse_sample_format(datatype_str);
+    if (!parsed_fmt.has_value() || datatype_str != domain::sigmf_datatype(*parsed_fmt)) {
+      report.errors.push_back("manifest.json unsupported datatype: '" + datatype_str +
+                              "' (expected 'cu8' or 'cf32_le').");
+    } else {
+      sample_size = domain::bytes_per_sample(*parsed_fmt);
+    }
   }
 
   double sample_rate_hz = 0.0;
@@ -153,14 +163,24 @@ domain::VerificationReport SigMfSessionVerifier::verify(
     report.errors.push_back("manifest.json missing object field 'iq_encoding'.");
   } else {
     const auto& enc = manifest["iq_encoding"];
-    if (!enc.contains("format") || enc["format"] != "cu8" ||
-        !enc.contains("bytes_per_sample") || enc["bytes_per_sample"] != 2 ||
-        !enc.contains("order") || enc["order"] != "interleaved_iq" ||
-        !enc.contains("offset") || !enc["offset"].is_number() ||
-        !nearly_equal(enc["offset"].get<double>(), 127.5) ||
-        !enc.contains("scale") || !enc["scale"].is_number() ||
-        !nearly_equal(enc["scale"].get<double>(), 127.5)) {
-      report.errors.push_back("manifest.json iq_encoding does not match cu8 contract.");
+    if (datatype_str == "cu8") {
+      if (!enc.contains("format") || enc["format"] != "cu8" ||
+          !enc.contains("bytes_per_sample") || enc["bytes_per_sample"] != 2 ||
+          !enc.contains("order") || enc["order"] != "interleaved_iq" ||
+          !enc.contains("offset") || !enc["offset"].is_number() ||
+          !nearly_equal(enc["offset"].get<double>(), 127.5) ||
+          !enc.contains("scale") || !enc["scale"].is_number() ||
+          !nearly_equal(enc["scale"].get<double>(), 127.5)) {
+        report.errors.push_back("manifest.json iq_encoding does not match cu8 contract.");
+      }
+    } else if (datatype_str == "cf32_le") {
+      if (!enc.contains("format") || enc["format"] != "cf32_le" ||
+          !enc.contains("bytes_per_sample") || enc["bytes_per_sample"] != 8 ||
+          !enc.contains("order") || enc["order"] != "interleaved_iq" ||
+          !enc.contains("endianness") || enc["endianness"] != "little" ||
+          !enc.contains("float_format") || enc["float_format"] != "ieee754_binary32") {
+        report.errors.push_back("manifest.json iq_encoding does not match cf32_le contract.");
+      }
     }
   }
 
@@ -189,8 +209,9 @@ domain::VerificationReport SigMfSessionVerifier::verify(
   }
   const auto manifest_total_samples = manifest["total_samples"].get<std::uint64_t>();
   const auto manifest_total_bytes = manifest["total_bytes"].get<std::uint64_t>();
-  if (manifest_total_samples == 0U || manifest_total_bytes != manifest_total_samples * 2U) {
-    report.errors.push_back("manifest.json total_bytes/total_samples inconsistent for cu8.");
+  if (manifest_total_samples == 0U || manifest_total_bytes != manifest_total_samples * sample_size) {
+    report.errors.push_back("manifest.json total_bytes/total_samples inconsistent for " +
+                            datatype_str + ".");
   }
 
   if (!manifest.contains("integrity") || !manifest["integrity"].is_object() ||
@@ -259,8 +280,9 @@ domain::VerificationReport SigMfSessionVerifier::verify(
                               std::to_string(cumulative_samples) + ", got " +
                               std::to_string(seg_offset) + ").");
     }
-    if (seg_samples == 0U || seg_bytes != seg_samples * 2U) {
-      report.errors.push_back(prefix + "byte_count/sample_count inconsistent for cu8.");
+    if (seg_samples == 0U || seg_bytes != seg_samples * sample_size) {
+      report.errors.push_back(prefix + "byte_count/sample_count inconsistent for " + datatype_str +
+                              ".");
     }
 
     if (!domain::is_safe_relative_filename(data_file)) {
@@ -317,9 +339,10 @@ domain::VerificationReport SigMfSessionVerifier::verify(
     const std::string actual_sha256 = seg_hash256.finalize_hex();
     const std::string actual_sha512 = seg_hash512.finalize_hex();
 
-    if (actual_bytes % 2U != 0U) {
-      report.errors.push_back(prefix + "truncated cu8 data file (odd byte count: " +
-                              std::to_string(actual_bytes) + ").");
+    if (actual_bytes % sample_size != 0U) {
+      report.errors.push_back(prefix + "truncated " + datatype_str +
+                              " data file (unaligned byte count: " + std::to_string(actual_bytes) +
+                              ").");
     }
     if (actual_bytes != seg_bytes) {
       report.errors.push_back(prefix + "byte count mismatch for " + data_file + " (expected " +
@@ -334,7 +357,7 @@ domain::VerificationReport SigMfSessionVerifier::verify(
     }
 
     cumulative_bytes += actual_bytes;
-    cumulative_samples += actual_bytes / 2U;
+    cumulative_samples += actual_bytes / sample_size;
 
     // Parse and reconcile .sigmf-meta with capture/1 manifest
     std::string meta_raw;
@@ -362,8 +385,9 @@ domain::VerificationReport SigMfSessionVerifier::verify(
     }
 
     const auto& global = sigmf_meta["global"];
-    if (!global.contains("core:datatype") || global["core:datatype"] != "cu8") {
-      report.errors.push_back(prefix + meta_file + " core:datatype does not match 'cu8'.");
+    if (!global.contains("core:datatype") || global["core:datatype"] != datatype_str) {
+      report.errors.push_back(prefix + meta_file + " core:datatype does not match '" +
+                              datatype_str + "'.");
     }
     if (!global.contains("core:version") || global["core:version"] != domain::kSigMfVersion) {
       report.errors.push_back(prefix + meta_file + " core:version does not match '1.2.0'.");

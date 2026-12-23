@@ -13,10 +13,11 @@
 
 namespace herculoids::domain {
 
+inline constexpr const char* kAppVersion = "0.7.0";
 inline constexpr const char* kContractVersion = "capture/1";
 inline constexpr const char* kProvisionalContractVersion = "0.1.0-provisional";
 inline constexpr const char* kSigMfVersion = "1.2.0";
-inline constexpr const char* kRecorderName = "herculoids-capture/0.4.0";
+inline constexpr const char* kRecorderName = "herculoids-capture/0.7.0";
 inline constexpr std::size_t kDefaultChunkSamples = 4096U;
 
 /**
@@ -90,6 +91,8 @@ struct SessionDiagnostics {
   std::uint64_t bytes_processed = 0;
   std::uint64_t chunks_processed = 0;
   std::uint64_t segment_count = 0;
+  /// Contagem de amostras não finitas (NaN/Inf) observadas em cf32_le sem alterar bytes brutos.
+  std::uint64_t non_finite_samples = 0;
   std::optional<std::string> error_reason;
 };
 
@@ -121,6 +124,7 @@ struct ReplayRequest {
   std::optional<std::string> utc_start;
   std::optional<double> center_frequency_hz;
   std::optional<double> gain_db;
+  std::optional<Pointing> pointing;
   std::optional<std::string> description;
   OperationalLimits limits;
   std::optional<std::filesystem::path> diagnostics_dir;

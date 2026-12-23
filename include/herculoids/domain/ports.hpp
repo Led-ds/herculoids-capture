@@ -94,7 +94,8 @@ class ISessionRepository {
   [[nodiscard]] virtual std::unique_ptr<ISessionWriter> begin_session(
       const std::filesystem::path& output_root,
       const std::string& session_id,
-      std::optional<std::uint64_t> max_samples_per_segment = std::nullopt) = 0;
+      std::optional<std::uint64_t> max_samples_per_segment = std::nullopt,
+      SampleFormat format = SampleFormat::Cu8) = 0;
 };
 
 /**

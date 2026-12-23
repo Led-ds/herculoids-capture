@@ -16,6 +16,8 @@ namespace herculoids::presentation {
 enum class CliCommand {
   Replay,
   Verify,
+  ListDevices,
+  Acquire,
 };
 
 /**
@@ -24,11 +26,13 @@ enum class CliCommand {
 struct CliOptions {
   CliCommand command = CliCommand::Replay;
   bool show_help = false;
+  bool show_version = false;
   bool json_output = false;
 
   // Opções de replay
   std::filesystem::path input_path;
   std::filesystem::path output_dir;
+  domain::SampleFormat format = domain::SampleFormat::Cu8;
   double sample_rate_hz = 0.0;
   std::size_t chunk_samples = domain::kDefaultChunkSamples;
   std::optional<std::uint64_t> segment_samples;
@@ -36,6 +40,7 @@ struct CliOptions {
   std::optional<std::string> utc_start;
   std::optional<double> center_frequency_hz;
   std::optional<double> gain_db;
+  std::optional<domain::Pointing> pointing;
   std::optional<std::string> description;
   std::optional<std::filesystem::path> diagnostics_dir;
   std::string contract_version = domain::kContractVersion;
@@ -43,6 +48,14 @@ struct CliOptions {
 
   // Opções de verificação
   std::filesystem::path verify_session_dir;
+
+  // Opções de aquisição RTL-SDR (HC-007)
+  std::uint32_t rtlsdr_device_index = 0;
+  std::uint64_t acquire_max_samples = 0;
+  bool rtlsdr_auto_gain = false;
+  std::optional<int> rtlsdr_ppm;
+  std::size_t rtlsdr_queue_blocks = 16U;
+  std::uint32_t rtlsdr_read_block_bytes = 16384U;
 };
 
 /// Interpreta argumentos da CLI. Lança CaptureException(InvalidArgument) em uso incorreto.
