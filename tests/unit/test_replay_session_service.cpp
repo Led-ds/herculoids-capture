@@ -88,7 +88,8 @@ class FakeSessionRepository final : public herculoids::domain::ISessionRepositor
   std::unique_ptr<herculoids::domain::ISessionWriter> begin_session(
       const std::filesystem::path&,
       const std::string& session_id,
-      std::optional<std::uint64_t>) override {
+      std::optional<std::uint64_t>,
+      herculoids::domain::SampleFormat) override {
     state_.session_id = session_id;
     return std::make_unique<FakeSessionWriter>(state_);
   }

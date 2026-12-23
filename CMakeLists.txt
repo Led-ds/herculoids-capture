@@ -13,6 +13,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(HERCULOIDS_BUILD_TESTS "Build unit and acceptance tests" ON)
 option(HERCULOIDS_ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+option(HERCULOIDS_ENABLE_TSAN "Enable ThreadSanitizer (mutually exclusive with ASan)" OFF)
 option(HERCULOIDS_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 
 # Pinned dependency versions
@@ -42,6 +43,7 @@ add_library(herculoids_core STATIC
   src/domain/path_security.cpp
   src/domain/sample_format.cpp
   src/domain/session_state.cpp
+  src/domain/time_validation.cpp
   src/application/replay_session_service.cpp
   src/application/verify_session_service.cpp
   src/infrastructure/file_iq_sample_source.cpp
@@ -77,9 +79,15 @@ function(herculoids_apply_compile_options target_name)
     if(HERCULOIDS_WARNINGS_AS_ERRORS)
       target_compile_options(${target_name} PRIVATE -Werror)
     endif()
+    if(HERCULOIDS_ENABLE_SANITIZERS AND HERCULOIDS_ENABLE_TSAN)
+      message(FATAL_ERROR "HERCULOIDS_ENABLE_SANITIZERS (ASan/UBSan) and HERCULOIDS_ENABLE_TSAN cannot be enabled together.")
+    endif()
     if(HERCULOIDS_ENABLE_SANITIZERS)
       target_compile_options(${target_name} PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
       target_link_options(${target_name} PRIVATE -fsanitize=address,undefined)
+    elseif(HERCULOIDS_ENABLE_TSAN)
+      target_compile_options(${target_name} PRIVATE -fsanitize=thread -fno-omit-frame-pointer)
+      target_link_options(${target_name} PRIVATE -fsanitize=thread)
     endif()
   endif()
 endfunction()
@@ -128,6 +136,7 @@ if(HERCULOIDS_BUILD_TESTS)
     tests/unit/test_acceptance_hc002.cpp
     tests/unit/test_acceptance_hc003.cpp
     tests/unit/test_resilience_hc004.cpp
+    tests/unit/test_hc006_cf32_time_pointing.cpp
   )
 
   target_link_libraries(herculoids_unit_tests

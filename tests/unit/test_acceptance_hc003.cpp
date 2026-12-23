@@ -100,8 +100,10 @@ class FinalizeInterruptingRepository final : public herculoids::domain::ISession
   std::unique_ptr<herculoids::domain::ISessionWriter> begin_session(
       const std::filesystem::path& output_root,
       const std::string& session_id,
-      std::optional<std::uint64_t> max_samples_per_segment) override {
-    auto inner_writer = inner_.begin_session(output_root, session_id, max_samples_per_segment);
+      std::optional<std::uint64_t> max_samples_per_segment,
+      herculoids::domain::SampleFormat format) override {
+    auto inner_writer =
+        inner_.begin_session(output_root, session_id, max_samples_per_segment, format);
     return std::make_unique<InterruptingWriter>(std::move(inner_writer), token_);
   }
 

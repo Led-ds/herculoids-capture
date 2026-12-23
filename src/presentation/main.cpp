@@ -116,8 +116,7 @@ int main(int argc, char* argv[]) {
     std::cerr << "[INFO] Iniciando replay de '" << opts.input_path.string() << "' para '"
               << opts.output_dir.string() << "'\n";
 
-    herculoids::infrastructure::FileIqSampleSource source(opts.input_path,
-                                                          herculoids::domain::SampleFormat::Cu8);
+    herculoids::infrastructure::FileIqSampleSource source(opts.input_path, opts.format);
     herculoids::infrastructure::SigMfSessionRepository repository;
     herculoids::infrastructure::DefaultSessionIdGenerator id_generator;
     herculoids::application::ReplaySessionService service(source, repository, id_generator);
@@ -131,6 +130,7 @@ int main(int argc, char* argv[]) {
     request.utc_start = opts.utc_start;
     request.center_frequency_hz = opts.center_frequency_hz;
     request.gain_db = opts.gain_db;
+    request.pointing = opts.pointing;
     request.description = opts.description;
     request.diagnostics_dir = opts.diagnostics_dir;
     request.contract_version = opts.contract_version;
@@ -165,6 +165,7 @@ int main(int argc, char* argv[]) {
                {"duration_ms", summary.diagnostics.duration_ms},
                {"throughput_samples_per_sec", summary.diagnostics.throughput_samples_per_sec},
                {"throughput_mebibytes_per_sec", summary.diagnostics.throughput_mebibytes_per_sec},
+               {"non_finite_samples", summary.diagnostics.non_finite_samples},
            }},
       };
       std::cout << out.dump(2) << "\n";

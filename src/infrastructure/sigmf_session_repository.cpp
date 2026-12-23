@@ -331,6 +331,25 @@ nlohmann::json build_manifest(const domain::SessionSummary& summary) {
     files_json["meta"] = summary.segments.front().meta_file;
   }
 
+  nlohmann::json iq_encoding;
+  if (meta.format == domain::SampleFormat::Cu8) {
+    iq_encoding = {
+        {"format", "cu8"},
+        {"bytes_per_sample", 2},
+        {"order", "interleaved_iq"},
+        {"offset", domain::cu8_offset()},
+        {"scale", domain::cu8_scale()},
+    };
+  } else {
+    iq_encoding = {
+        {"format", "cf32_le"},
+        {"bytes_per_sample", 8},
+        {"order", "interleaved_iq"},
+        {"endianness", "little"},
+        {"float_format", "ieee754_binary32"},
+    };
+  }
+
   nlohmann::json manifest = {
       {"contract_version", meta.contract_version},
       {"session_id", meta.session_id},
@@ -345,14 +364,7 @@ nlohmann::json build_manifest(const domain::SessionSummary& summary) {
       {"sample_rate_hz", meta.sample_rate_hz},
       {"pointing", std::move(pointing_json)},
       {"datatype", std::string(domain::sigmf_datatype(meta.format))},
-      {"iq_encoding",
-       {
-           {"format", std::string(domain::sigmf_datatype(meta.format))},
-           {"bytes_per_sample", domain::bytes_per_sample(meta.format)},
-           {"order", "interleaved_iq"},
-           {"offset", domain::cu8_offset()},
-           {"scale", domain::cu8_scale()},
-       }},
+      {"iq_encoding", std::move(iq_encoding)},
       {"total_samples", summary.total_samples},
       {"total_bytes", summary.total_bytes},
       {"integrity",
@@ -376,20 +388,22 @@ class SigMfSessionWriter final : public domain::ISessionWriter {
   SigMfSessionWriter(std::filesystem::path staging_dir,
                      std::filesystem::path final_dir,
                      ExclusiveSessionLock session_lock,
-                     std::optional<std::uint64_t> max_samples_per_segment)
+                     std::optional<std::uint64_t> max_samples_per_segment,
+                     domain::SampleFormat format)
       : staging_dir_(std::move(staging_dir)),
         final_dir_(std::move(final_dir)),
         session_lock_(std::move(session_lock)),
+        format_(format),
+        sample_bytes_(domain::bytes_per_sample(format)),
         multi_segment_mode_(max_samples_per_segment.has_value()) {
     if (max_samples_per_segment.has_value()) {
-      constexpr std::size_t kCu8SampleBytes = domain::bytes_per_sample(domain::SampleFormat::Cu8);
       if (*max_samples_per_segment == 0U ||
-          *max_samples_per_segment > std::numeric_limits<std::uint64_t>::max() / kCu8SampleBytes) {
+          *max_samples_per_segment > std::numeric_limits<std::uint64_t>::max() / sample_bytes_) {
         cleanup_staging();
         throw domain::CaptureException(domain::ErrorCode::InvalidArgument,
                                        "Invalid max_samples_per_segment value.");
       }
-      max_bytes_per_segment_ = (*max_samples_per_segment) * kCu8SampleBytes;
+      max_bytes_per_segment_ = (*max_samples_per_segment) * sample_bytes_;
     }
   }
 
@@ -408,8 +422,7 @@ class SigMfSessionWriter final : public domain::ISessionWriter {
       return;
     }
 
-    constexpr std::size_t kCu8SampleBytes = domain::bytes_per_sample(domain::SampleFormat::Cu8);
-    if (bytes.size() % kCu8SampleBytes != 0U) {
+    if (bytes.size() % sample_bytes_ != 0U) {
       throw domain::CaptureException(domain::ErrorCode::TruncatedSample,
                                      "Appended byte span is not aligned to complex sample size.");
     }
@@ -572,7 +585,6 @@ class SigMfSessionWriter final : public domain::ISessionWriter {
   };
 
   void open_next_segment() {
-    constexpr std::size_t kCu8SampleBytes = domain::bytes_per_sample(domain::SampleFormat::Cu8);
     const std::uint64_t idx = static_cast<std::uint64_t>(segments_.size());
     const std::string name = format_segment_name(idx, multi_segment_mode_);
 
@@ -582,7 +594,7 @@ class SigMfSessionWriter final : public domain::ISessionWriter {
     seg.data_file = name + ".sigmf-data";
     seg.meta_file = name + ".sigmf-meta";
     seg.data_path = staging_dir_ / seg.data_file;
-    seg.session_sample_offset = total_bytes_ / kCu8SampleBytes;
+    seg.session_sample_offset = total_bytes_ / sample_bytes_;
     errno = 0;
     seg.stream.open(seg.data_path, std::ios::binary | std::ios::trunc);
     if (!seg.stream.is_open()) {
@@ -598,7 +610,6 @@ class SigMfSessionWriter final : public domain::ISessionWriter {
     if (!active_segment_.has_value()) {
       return;
     }
-    constexpr std::size_t kCu8SampleBytes = domain::bytes_per_sample(domain::SampleFormat::Cu8);
     errno = 0;
     active_segment_->stream.flush();
     const bool ok = active_segment_->stream.good();
@@ -617,7 +628,7 @@ class SigMfSessionWriter final : public domain::ISessionWriter {
     finished.meta_file = active_segment_->meta_file;
     finished.session_sample_offset = active_segment_->session_sample_offset;
     finished.byte_count = active_segment_->byte_count;
-    finished.sample_count = active_segment_->byte_count / kCu8SampleBytes;
+    finished.sample_count = active_segment_->byte_count / sample_bytes_;
     finished.sha256 = active_segment_->sha256.finalize_hex();
     finished.sha512 = active_segment_->sha512.finalize_hex();
     segments_.push_back(std::move(finished));
@@ -633,6 +644,8 @@ class SigMfSessionWriter final : public domain::ISessionWriter {
   std::filesystem::path staging_dir_;
   std::filesystem::path final_dir_;
   ExclusiveSessionLock session_lock_;
+  domain::SampleFormat format_ = domain::SampleFormat::Cu8;
+  std::size_t sample_bytes_ = 2U;
   bool multi_segment_mode_ = false;
   std::optional<std::uint64_t> max_bytes_per_segment_;
   std::optional<ActiveSegment> active_segment_;
@@ -649,7 +662,8 @@ class SigMfSessionWriter final : public domain::ISessionWriter {
 std::unique_ptr<domain::ISessionWriter> SigMfSessionRepository::begin_session(
     const std::filesystem::path& output_root,
     const std::string& session_id,
-    std::optional<std::uint64_t> max_samples_per_segment) {
+    std::optional<std::uint64_t> max_samples_per_segment,
+    domain::SampleFormat format) {
   if (!domain::is_safe_session_id(session_id)) {
     throw domain::CaptureException(domain::ErrorCode::UnsafePath,
                                    "Unsafe session_id rejected: '" + session_id + "'");
@@ -702,7 +716,7 @@ std::unique_ptr<domain::ISessionWriter> SigMfSessionRepository::begin_session(
   }
 
   return std::make_unique<SigMfSessionWriter>(staging_dir, final_dir, std::move(session_lock),
-                                              max_samples_per_segment);
+                                              max_samples_per_segment, format);
 }
 
 }  // namespace herculoids::infrastructure

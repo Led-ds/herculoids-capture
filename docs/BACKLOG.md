@@ -9,11 +9,9 @@
 
 - **HC-005 (Concluído — Homologação Técnica)**: Validação real ponta a ponta de `capture/1` (segmento único e multissegmento) e `0.1.0-provisional` contra `spaceGhost-spectrum v0.1.0` (`SG-002.2`) e verificação de compatibilidade com `impossibles-observatory v0.6.0` (`IO-006`). Matriz, evidências e proposta de alinhamento com `RA21-DM-001` em [HOMOLOGATION_HC005.md](HOMOLOGATION_HC005.md) e [ADR-0007](adr/ADR-0007-capture-v1-alignment-and-origin-ingestion-separation.md). *(Ratificação formal do contrato permanece pendente de aprovação do responsável pelo Hydra21.)*
 
+- **HC-006 (Concluído)**: Suporte completo a `cf32_le` (8 bytes/amostra, preservação bit a bit, contabilização diagnóstica de não finitos sem substituição silenciosa), validação estrita RFC 3339 com normalização para UTC, apontamento da antena via CLI (`--az-deg`, `--el-deg`, `--ra-deg`, `--dec-deg`, `--pointing-frame`), `.clang-format`, `.clang-tidy`, preset `tsan` e workflow CI GitHub Actions. *(Nota: `spaceGhost-spectrum v0.1.0` ainda aceita apenas `cu8`, rejeitando `cf32_le` explicitamente.)*
+
 ## Próximas Etapas (Em Execução / Propostas)
 
-- **HC-006 — Suporte a `CF32_LE`, Validação Temporal RFC 3339, Apontamento e Qualidade**:
-  - Suporte ao formato `cf32_le` (8 bytes/amostra complexa IEEE-754 float32) mantendo `cu8` intacto.
-  - Validação estrita RFC 3339 para `--utc-start` e suporte a `pointing` via CLI.
-  - Integração de `clang-tidy` / `cppcheck` em CI/container.
-- **HC-007 — Adaptador `librtlsdr` (Hardware Opcional)**:
+- **HC-007 — Adaptador Opcional `librtlsdr` (Sem Hardware na Base Core)**:
   - Novo adaptador `RtlSdrSampleSource` implementando `ISampleSource`, isolado atrás de opção CMake (`HERCULOIDS_ENABLE_RTLSDR=OFF` por padrão).

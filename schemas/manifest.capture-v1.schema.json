@@ -62,19 +62,35 @@
     },
     "datatype": {
       "type": "string",
-      "const": "cu8"
+      "enum": ["cu8", "cf32_le"]
     },
     "iq_encoding": {
-      "type": "object",
-      "required": ["format", "bytes_per_sample", "order", "offset", "scale"],
-      "additionalProperties": false,
-      "properties": {
-        "format": { "type": "string", "const": "cu8" },
-        "bytes_per_sample": { "type": "integer", "const": 2 },
-        "order": { "type": "string", "const": "interleaved_iq" },
-        "offset": { "type": "number", "const": 127.5 },
-        "scale": { "type": "number", "const": 127.5 }
-      }
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["format", "bytes_per_sample", "order", "offset", "scale"],
+          "additionalProperties": false,
+          "properties": {
+            "format": { "type": "string", "const": "cu8" },
+            "bytes_per_sample": { "type": "integer", "const": 2 },
+            "order": { "type": "string", "const": "interleaved_iq" },
+            "offset": { "type": "number", "const": 127.5 },
+            "scale": { "type": "number", "const": 127.5 }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["format", "bytes_per_sample", "order", "endianness", "float_format"],
+          "additionalProperties": false,
+          "properties": {
+            "format": { "type": "string", "const": "cf32_le" },
+            "bytes_per_sample": { "type": "integer", "const": 8 },
+            "order": { "type": "string", "const": "interleaved_iq" },
+            "endianness": { "type": "string", "const": "little" },
+            "float_format": { "type": "string", "const": "ieee754_binary32" }
+          }
+        }
+      ]
     },
     "total_samples": {
       "type": "integer",

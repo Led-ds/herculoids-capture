@@ -90,6 +90,8 @@ struct SessionDiagnostics {
   std::uint64_t bytes_processed = 0;
   std::uint64_t chunks_processed = 0;
   std::uint64_t segment_count = 0;
+  /// Contagem de amostras não finitas (NaN/Inf) observadas em cf32_le sem alterar bytes brutos.
+  std::uint64_t non_finite_samples = 0;
   std::optional<std::string> error_reason;
 };
 
@@ -121,6 +123,7 @@ struct ReplayRequest {
   std::optional<std::string> utc_start;
   std::optional<double> center_frequency_hz;
   std::optional<double> gain_db;
+  std::optional<Pointing> pointing;
   std::optional<std::string> description;
   OperationalLimits limits;
   std::optional<std::filesystem::path> diagnostics_dir;

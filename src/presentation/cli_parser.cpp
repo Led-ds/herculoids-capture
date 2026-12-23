@@ -132,6 +132,40 @@ CliOptions parse_cli_args(int argc, const char* const* argv) {
     } else if (arg == "-r" || arg == "--sample-rate") {
       opts.sample_rate_hz = parse_double(arg, require_value(i, argc, argv, arg));
       has_sample_rate = true;
+    } else if (arg == "--format" || arg == "-f") {
+      const std::string raw_fmt = require_value(i, argc, argv, arg);
+      const auto parsed = domain::parse_sample_format(raw_fmt);
+      if (!parsed.has_value()) {
+        throw domain::CaptureException(
+            domain::ErrorCode::InvalidArgument,
+            "Unsupported --format value: '" + raw_fmt + "' (supported: cu8, cf32_le).");
+      }
+      opts.format = *parsed;
+    } else if (arg == "--az-deg") {
+      if (!opts.pointing.has_value()) {
+        opts.pointing.emplace();
+      }
+      opts.pointing->az_deg = parse_double(arg, require_value(i, argc, argv, arg));
+    } else if (arg == "--el-deg") {
+      if (!opts.pointing.has_value()) {
+        opts.pointing.emplace();
+      }
+      opts.pointing->el_deg = parse_double(arg, require_value(i, argc, argv, arg));
+    } else if (arg == "--ra-deg") {
+      if (!opts.pointing.has_value()) {
+        opts.pointing.emplace();
+      }
+      opts.pointing->ra_deg = parse_double(arg, require_value(i, argc, argv, arg));
+    } else if (arg == "--dec-deg") {
+      if (!opts.pointing.has_value()) {
+        opts.pointing.emplace();
+      }
+      opts.pointing->dec_deg = parse_double(arg, require_value(i, argc, argv, arg));
+    } else if (arg == "--pointing-frame") {
+      if (!opts.pointing.has_value()) {
+        opts.pointing.emplace();
+      }
+      opts.pointing->frame = require_value(i, argc, argv, arg);
     } else if (arg == "--chunk-samples") {
       opts.chunk_samples = parse_size(arg, require_value(i, argc, argv, arg));
     } else if (arg == "--segment-samples") {
@@ -203,6 +237,7 @@ void print_usage(std::ostream& out, const char* program_name) {
       << "  -o, --output <dir>            Root output directory for published sessions\n"
       << "  -r, --sample-rate <hz>        Sample rate in Hz (e.g. 8000)\n\n"
       << "Replay optional arguments:\n"
+      << "  -f, --format <cu8|cf32_le>    Input I/Q sample format (default: cu8)\n"
       << "  --session-id <id>             Explicit session identifier (auto-generated if omitted)\n"
       << "  --chunk-samples <n>           Complex samples per read block (default: "
       << domain::kDefaultChunkSamples << ")\n"
@@ -214,9 +249,14 @@ void print_usage(std::ostream& out, const char* program_name) {
       << "  --min-free-disk-bytes <n>     Minimum free disk safety margin in bytes\n"
       << "  --diagnostics-dir <dir>       Persist diagnostic JSON records (including cancelled/failed)\n"
       << "  --contract-version <ver>      Manifest contract: 'capture/1' (default) or '0.1.0-provisional'\n"
-      << "  --utc-start <iso8601>         Real UTC capture start (omit if unknown)\n"
+      << "  --utc-start <rfc3339>         Real UTC capture start (strict RFC 3339; omit if unknown)\n"
       << "  --center-freq <hz>            Center frequency in Hz (omit if unknown)\n"
       << "  --gain <db>                   Receiver gain in dB (omit if unknown)\n"
+      << "  --az-deg <deg>                Antenna azimuth in degrees [0, 360) (omit if unknown)\n"
+      << "  --el-deg <deg>                Antenna elevation in degrees [-90, 90] (omit if unknown)\n"
+      << "  --ra-deg <deg>                Right ascension in degrees [0, 360) (omit if unknown)\n"
+      << "  --dec-deg <deg>               Declination in degrees [-90, 90] (omit if unknown)\n"
+      << "  --pointing-frame <frame>      Coordinate frame: AltAz, ICRS, J2000, Galactic\n"
       << "  --description <text>          Optional SigMF global description\n"
       << "  --json                        Emit machine-readable JSON on stdout (logs remain on stderr)\n\n"
       << "Verify arguments:\n"

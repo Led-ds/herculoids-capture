@@ -1,0 +1,47 @@
+name: CI — Herculoids-Capture (Offline)
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  linux-build-and-test:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain and libraries (no hardware)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++ cmake ninja-build libssl-dev clang-tidy cppcheck
+
+      - name: Configure, build and test (Debug)
+        run: |
+          cmake --preset debug
+          cmake --build --preset debug
+          ctest --preset debug --output-on-failure
+
+      - name: Configure, build and test (Release)
+        run: |
+          cmake --preset release
+          cmake --build --preset release
+          ctest --preset release --output-on-failure
+
+      - name: Configure, build and test (ASan + UBSan)
+        run: |
+          cmake --preset asan-ubsan
+          cmake --build --preset asan-ubsan
+          ctest --preset asan-ubsan --output-on-failure
+
+      - name: Configure, build and test (ThreadSanitizer)
+        run: |
+          cmake --preset tsan
+          cmake --build --preset tsan
+          ctest --preset tsan --output-on-failure
+
+      - name: Static analysis (cppcheck)
+        run: |
+          cppcheck --enable=warning,performance,portability --std=c++20 \
+            -I include --error-exitcode=0 src include

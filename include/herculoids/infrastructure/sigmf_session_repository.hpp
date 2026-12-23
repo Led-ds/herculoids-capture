@@ -21,7 +21,8 @@ class SigMfSessionRepository final : public domain::ISessionRepository {
   [[nodiscard]] std::unique_ptr<domain::ISessionWriter> begin_session(
       const std::filesystem::path& output_root,
       const std::string& session_id,
-      std::optional<std::uint64_t> max_samples_per_segment = std::nullopt) override;
+      std::optional<std::uint64_t> max_samples_per_segment = std::nullopt,
+      domain::SampleFormat format = domain::SampleFormat::Cu8) override;
 };
 
 }  // namespace herculoids::infrastructure

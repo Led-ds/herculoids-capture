@@ -29,6 +29,7 @@ struct CliOptions {
   // Opções de replay
   std::filesystem::path input_path;
   std::filesystem::path output_dir;
+  domain::SampleFormat format = domain::SampleFormat::Cu8;
   double sample_rate_hz = 0.0;
   std::size_t chunk_samples = domain::kDefaultChunkSamples;
   std::optional<std::uint64_t> segment_samples;
@@ -36,6 +37,7 @@ struct CliOptions {
   std::optional<std::string> utc_start;
   std::optional<double> center_frequency_hz;
   std::optional<double> gain_db;
+  std::optional<domain::Pointing> pointing;
   std::optional<std::string> description;
   std::optional<std::filesystem::path> diagnostics_dir;
   std::string contract_version = domain::kContractVersion;
