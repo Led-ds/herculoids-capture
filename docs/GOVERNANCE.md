@@ -1,10 +1,10 @@
 # Governança — Herculoids-Capture
 
-## 1. Documentos Ausentes Registrados
+## 1. Documentos de Referência e Governança
 
-- **Documento Mestre (`RA21-DM-001`)**, **Caderno Técnico do Herculoids-Capture** e **Parecer Consolidado do Conselho de IAs**: não encontrados no diretório `herculoids-capture` até HC-004.
-- Foi localizado (somente leitura) em `~/Documentos/workspace/Hydra21/spaceGhost-spectrum/docs/` o documento `SpaceGhost-Spectrum_Caderno_Tecnico_v0.1.0.md` (`RA21-CT-002`, estado *Proposta para revisão*).
-- Impacto: o contrato `capture/1` permanece **não ratificado como definitivo**, mantendo compatibilidade com HC-001/HC-002/HC-003 e interoperabilidade explícita opt-in (`--contract-version 0.1.0-provisional`) documentada em [INTEROPERABILITY_HC004.md](INTEROPERABILITY_HC004.md).
+- **Documento Mestre (`RA21-DM-001`, v0.1.0)** e **Caderno Técnico (`RA21-CT-001`, v0.1.0)**: incorporados em `docs/` como *Proposta para revisão*.
+- **Parecer Consolidado do Conselho de IAs**: não presente neste diretório.
+- **Estado do contrato `capture/1`**: compatibilidade técnica integral demonstrada entre C++, Python (`v0.1.0`) e JavaFX (`v0.6.0`) em [HOMOLOGATION_HC005.md](HOMOLOGATION_HC005.md); a **ratificação formal definitiva** permanece pendente de aprovação do responsável pelo Hydra21 (ADR-0007).
 
 ## 2. Registro de Decisões
 
@@ -16,6 +16,7 @@
 | ADR-0004 | Persistência multi-segmento, contrato `capture/1`, auditoria SHA-256/512 e verificação de integridade | Aceita (HC-002) | [ADR-0004](adr/ADR-0004-multi-segment-capture-v1-and-integrity-verification.md) |
 | ADR-0005 | Substituição de SHA-256/512 próprios por OpenSSL `libcrypto` 3.0.2 (Apache-2.0) | Aceita (HC-003) | [ADR-0005](adr/ADR-0005-openssl-libcrypto-for-sha256-sha512.md) |
 | ADR-0006 | Máquina de estados, cancelamento cooperativo, limites operacionais e lock concorrente | Aceita (HC-003) / Proposta para contrato compartilhado | [ADR-0006](adr/ADR-0006-session-lifecycle-limits-and-concurrency-locking.md) |
+| ADR-0007 | Alinhamento `capture/1` com `RA21-DM-001` e separação entre origem e modalidade | Proposta (aguarda ratificação conjunta) | [ADR-0007](adr/ADR-0007-capture-v1-alignment-and-origin-ingestion-separation.md) |
 
 ## 3. Decisões Pendentes (Propostas)
 
