@@ -79,6 +79,23 @@ std::size_t parse_size(const std::string& flag, const std::string& raw) {
   return static_cast<std::size_t>(val);
 }
 
+int parse_int(const std::string& flag, const std::string& raw) {
+  try {
+    std::size_t idx = 0;
+    const int val = std::stoi(raw, &idx);
+    if (idx != raw.size()) {
+      throw domain::CaptureException(domain::ErrorCode::InvalidArgument,
+                                     "Invalid integer for " + flag + ": '" + raw + "'");
+    }
+    return val;
+  } catch (const domain::CaptureException&) {
+    throw;
+  } catch (const std::exception&) {
+    throw domain::CaptureException(domain::ErrorCode::InvalidArgument,
+                                   "Invalid integer for " + flag + ": '" + raw + "'");
+  }
+}
+
 std::string require_value(int& i, int argc, const char* const* argv, const std::string& flag) {
   if (i + 1 >= argc) {
     throw domain::CaptureException(domain::ErrorCode::InvalidArgument,
@@ -100,6 +117,12 @@ CliOptions parse_cli_args(int argc, const char* const* argv) {
       start_idx = 2;
     } else if (first == "verify") {
       opts.command = CliCommand::Verify;
+      start_idx = 2;
+    } else if (first == "list-devices") {
+      opts.command = CliCommand::ListDevices;
+      start_idx = 2;
+    } else if (first == "acquire") {
+      opts.command = CliCommand::Acquire;
       start_idx = 2;
     }
   }
@@ -193,6 +216,20 @@ CliOptions parse_cli_args(int argc, const char* const* argv) {
       opts.center_frequency_hz = parse_double(arg, require_value(i, argc, argv, arg));
     } else if (arg == "--gain") {
       opts.gain_db = parse_double(arg, require_value(i, argc, argv, arg));
+    } else if (arg == "--device") {
+      opts.rtlsdr_device_index =
+          static_cast<std::uint32_t>(parse_u64_non_negative(arg, require_value(i, argc, argv, arg)));
+    } else if (arg == "--max-samples") {
+      opts.acquire_max_samples = parse_u64_positive(arg, require_value(i, argc, argv, arg));
+    } else if (arg == "--auto-gain") {
+      opts.rtlsdr_auto_gain = true;
+    } else if (arg == "--ppm") {
+      opts.rtlsdr_ppm = parse_int(arg, require_value(i, argc, argv, arg));
+    } else if (arg == "--queue-blocks") {
+      opts.rtlsdr_queue_blocks = parse_size(arg, require_value(i, argc, argv, arg));
+    } else if (arg == "--read-block-bytes") {
+      opts.rtlsdr_read_block_bytes =
+          static_cast<std::uint32_t>(parse_u64_positive(arg, require_value(i, argc, argv, arg)));
     } else if (arg == "--description") {
       opts.description = require_value(i, argc, argv, arg);
     } else {
@@ -201,10 +238,34 @@ CliOptions parse_cli_args(int argc, const char* const* argv) {
     }
   }
 
+  if (opts.command == CliCommand::ListDevices) {
+    return opts;
+  }
+
   if (opts.command == CliCommand::Verify) {
     if (!has_verify_session) {
       throw domain::CaptureException(domain::ErrorCode::InvalidArgument,
                                      "Missing required option for verify: --session (-s) <dir>");
+    }
+    return opts;
+  }
+
+  if (opts.command == CliCommand::Acquire) {
+    if (!has_output) {
+      throw domain::CaptureException(domain::ErrorCode::InvalidArgument,
+                                     "Missing required option for acquire: --output (-o)");
+    }
+    if (!has_sample_rate) {
+      throw domain::CaptureException(domain::ErrorCode::InvalidArgument,
+                                     "Missing required option for acquire: --sample-rate (-r)");
+    }
+    if (!opts.center_frequency_hz.has_value()) {
+      throw domain::CaptureException(domain::ErrorCode::InvalidArgument,
+                                     "Missing required option for acquire: --center-freq <hz>");
+    }
+    if (opts.acquire_max_samples == 0U) {
+      throw domain::CaptureException(domain::ErrorCode::InvalidArgument,
+                                     "Missing required option for acquire: --max-samples <n>");
     }
     return opts;
   }
@@ -231,6 +292,9 @@ void print_usage(std::ostream& out, const char* program_name) {
       << "  " << program_name
       << " [replay] --input <file.iq> --output <sessions_dir> --sample-rate <hz> [options]\n"
       << "  " << program_name << " verify --session <session_dir> [--json]\n"
+      << "  " << program_name << " list-devices [--json]\n"
+      << "  " << program_name
+      << " acquire --output <dir> --sample-rate <hz> --center-freq <hz> --max-samples <n> [options]\n"
       << "  " << program_name << " --verify <session_dir> [--json]\n\n"
       << "Replay required arguments:\n"
       << "  -i, --input <path>            Input raw cu8 I/Q file (2 bytes/sample: I, Q)\n"

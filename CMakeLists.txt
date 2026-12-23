@@ -14,6 +14,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 option(HERCULOIDS_BUILD_TESTS "Build unit and acceptance tests" ON)
 option(HERCULOIDS_ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 option(HERCULOIDS_ENABLE_TSAN "Enable ThreadSanitizer (mutually exclusive with ASan)" OFF)
+option(HERCULOIDS_ENABLE_RTLSDR "Enable optional librtlsdr hardware driver support" OFF)
 option(HERCULOIDS_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 
 # Pinned dependency versions
@@ -50,6 +51,8 @@ add_library(herculoids_core STATIC
   src/infrastructure/sha_hasher.cpp
   src/infrastructure/sigmf_session_repository.cpp
   src/infrastructure/sigmf_session_verifier.cpp
+  src/infrastructure/sources/rtlsdr/rtlsdr_driver.cpp
+  src/infrastructure/sources/rtlsdr/rtlsdr_sample_source.cpp
   src/infrastructure/system_clock.cpp
   src/presentation/cli_parser.cpp
 )
@@ -59,12 +62,22 @@ target_include_directories(herculoids_core
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
 )
 
+find_package(Threads REQUIRED)
+
 target_link_libraries(herculoids_core
   PUBLIC
     nlohmann_json::nlohmann_json
   PRIVATE
     OpenSSL::Crypto
+    Threads::Threads
 )
+
+if(HERCULOIDS_ENABLE_RTLSDR)
+  find_package(PkgConfig REQUIRED)
+  pkg_check_modules(RTLSDR REQUIRED IMPORTED_TARGET librtlsdr)
+  target_link_libraries(herculoids_core PRIVATE PkgConfig::RTLSDR)
+  target_compile_definitions(herculoids_core PRIVATE HERCULOIDS_WITH_RTLSDR=1)
+endif()
 
 function(herculoids_apply_compile_options target_name)
   if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
@@ -137,6 +150,7 @@ if(HERCULOIDS_BUILD_TESTS)
     tests/unit/test_acceptance_hc003.cpp
     tests/unit/test_resilience_hc004.cpp
     tests/unit/test_hc006_cf32_time_pointing.cpp
+    tests/unit/test_hc007_rtlsdr.cpp
   )
 
   target_link_libraries(herculoids_unit_tests

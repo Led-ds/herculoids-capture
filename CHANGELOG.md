@@ -4,6 +4,19 @@ Registro das entregas da baseline offline de aquisição e persistência I/Q do 
 
 > **Licença do projeto**: pendente de definição formal pelo responsável do repositório (nenhuma licença foi atribuída automaticamente).
 
+## [Unreleased — feat/hc-005-007-capture-completion]
+
+### HC-005 — Alinhamento e Homologação Contratual
+- Validação integrada ponta a ponta entre `herculoids-capture`, `spaceGhost-spectrum v0.1.0` (`SG-002.2`) e verificação de compatibilidade com `impossibles-observatory v0.6.0` (`IO-006`) em [HOMOLOGATION_HC005.md](docs/HOMOLOGATION_HC005.md) e [ADR-0007](docs/adr/ADR-0007-capture-v1-alignment-and-origin-ingestion-separation.md).
+
+### HC-006 — `cf32_le`, RFC 3339, Apontamento e Qualidade
+- Suporte completo ao formato SigMF `cf32_le` (8 bytes/amostra IEEE-754 LE) com preservação bit a bit e contagem diagnóstica de amostras não finitas sem substituição silenciosa ([ADR-0008](docs/adr/ADR-0008-cf32-le-rfc3339-pointing-and-quality.md)).
+- Validação estrita RFC 3339 com normalização UTC (`validate_and_normalize_rfc3339_utc`) e apontamento validado via CLI (`--az-deg`, `--el-deg`, `--ra-deg`, `--dec-deg`, `--pointing-frame`).
+- Adicionados `.clang-format`, `.clang-tidy`, preset `tsan` (ThreadSanitizer) e CI GitHub Actions (`.github/workflows/ci.yml`).
+
+### HC-007 — Adaptador Opcional RTL-SDR (Offline / Simulado)
+- Adaptador `RtlSdrSampleSource` isolado em `infrastructure/sources/rtlsdr/` sob `HERCULOIDS_ENABLE_RTLSDR=OFF` por padrão, com fila limitada produtor-consumidor, contabilidade explícita de perdas, RAII seguro e subcomandos CLI `list-devices` e `acquire` ([ADR-0009](docs/adr/ADR-0009-optional-rtlsdr-adapter-and-bounded-queue.md), [PHYSICAL_HOMOLOGATION_PLAN.md](docs/PHYSICAL_HOMOLOGATION_PLAN.md)).
+
 ## [0.4.0] — 2026-12-22 — Baseline HC-001 a HC-004.A
 
 ### HC-001 — Replay I/Q `cu8` e Publicação Atômica

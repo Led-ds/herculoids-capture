@@ -11,7 +11,11 @@
 
 - **HC-006 (Concluído)**: Suporte completo a `cf32_le` (8 bytes/amostra, preservação bit a bit, contabilização diagnóstica de não finitos sem substituição silenciosa), validação estrita RFC 3339 com normalização para UTC, apontamento da antena via CLI (`--az-deg`, `--el-deg`, `--ra-deg`, `--dec-deg`, `--pointing-frame`), `.clang-format`, `.clang-tidy`, preset `tsan` e workflow CI GitHub Actions. *(Nota: `spaceGhost-spectrum v0.1.0` ainda aceita apenas `cu8`, rejeitando `cf32_le` explicitamente.)*
 
-## Próximas Etapas (Em Execução / Propostas)
+- **HC-007 (Concluído — Offline / Driver Simulado)**: Adaptador opcional `RtlSdrSampleSource` (`include/herculoids/infrastructure/sources/rtlsdr/`), opção CMake `HERCULOIDS_ENABLE_RTLSDR=OFF` por padrão, fila limitada produtor-consumidor com contabilidade explícita de perdas observáveis e indeterminadas, RAII seguro de cancelamento/fechamento, subcomandos CLI `list-devices` e `acquire`, e suíte de testes sem hardware (`FakeRtlSdrDriver`) validada sob Debug, Release, ASan/UBSan e ThreadSanitizer.
 
-- **HC-007 — Adaptador Opcional `librtlsdr` (Sem Hardware na Base Core)**:
-  - Novo adaptador `RtlSdrSampleSource` implementando `ISampleSource`, isolado atrás de opção CMake (`HERCULOIDS_ENABLE_RTLSDR=OFF` por padrão).
+## Pendências Posteriores à Pré-Release Técnica
+
+- **Ratificação formal conjunta de `capture/1` (e proposta ADR-0007)** pelo responsável do Hydra21.
+- **Suporte a `cf32_le` no `spaceGhost-spectrum`** (atualmente `v0.1.0` aceita apenas `cu8`).
+- **Homologação física com receptor RTL-SDR real** ([PHYSICAL_HOMOLOGATION_PLAN.md](PHYSICAL_HOMOLOGATION_PLAN.md)) com `-DHERCULOIDS_ENABLE_RTLSDR=ON`.
+- **Definição da licença oficial do repositório** pelo responsável do projeto.

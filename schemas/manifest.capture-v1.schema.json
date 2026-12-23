@@ -33,7 +33,7 @@
     },
     "source_kind": {
       "type": "string",
-      "enum": ["file_iq"]
+      "enum": ["file_iq", "rtlsdr"]
     },
     "utc_start": {
       "type": ["string", "null"]

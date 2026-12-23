@@ -18,6 +18,7 @@
 | ADR-0006 | Máquina de estados, cancelamento cooperativo, limites operacionais e lock concorrente | Aceita (HC-003) / Proposta para contrato compartilhado | [ADR-0006](adr/ADR-0006-session-lifecycle-limits-and-concurrency-locking.md) |
 | ADR-0007 | Alinhamento `capture/1` com `RA21-DM-001` e separação entre origem e modalidade | Proposta (aguarda ratificação conjunta) | [ADR-0007](adr/ADR-0007-capture-v1-alignment-and-origin-ingestion-separation.md) |
 | ADR-0008 | Suporte a `cf32_le`, validação RFC 3339, apontamento e CI offline | Aceita (HC-006) | [ADR-0008](adr/ADR-0008-cf32-le-rfc3339-pointing-and-quality.md) |
+| ADR-0009 | Adaptador opcional RTL-SDR (`HERCULOIDS_ENABLE_RTLSDR=OFF`) e fila limitada | Aceita (HC-007 — Offline) | [ADR-0009](adr/ADR-0009-optional-rtlsdr-adapter-and-bounded-queue.md) |
 
 ## 3. Decisões Pendentes (Propostas)
 
