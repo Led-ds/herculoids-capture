@@ -1,0 +1,19 @@
+{
+  "collection": {
+    "core:streams": [
+      {
+        "hash": "2e65435216e0362f2666205180fb5a671437111b3a520e76d9cc9bbc88cb49fce6d783fbd1aa6c2677dba4bce2f8b419ab476a6106335e8dc4a5a83ce3705001",
+        "name": "segment_0000"
+      },
+      {
+        "hash": "b153f260edcb8f8a0588f9b838a6bad5ffedc99e1723f2beeba360055696c44add9e432ec34824a9978f0b9b61fc641d88818cc7851ee9ca09129c516e714a81",
+        "name": "segment_0001"
+      },
+      {
+        "hash": "4c4216436b2a4372856c1d0e1001331bd125cbc1923ec2c16465e0c13c1c0866058de7448411835d6bf46a2d4c151e70a91c7525bb67fe0e34ac8eba2130c539",
+        "name": "segment_0002"
+      }
+    ],
+    "core:version": "1.2.0"
+  }
+}

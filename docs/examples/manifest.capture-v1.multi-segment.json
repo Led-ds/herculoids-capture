@@ -1,0 +1,65 @@
+{
+  "center_frequency_hz": null,
+  "contract_version": "capture/1",
+  "datatype": "cu8",
+  "files": {
+    "collection": "recording.sigmf-collection",
+    "manifest": "manifest.json"
+  },
+  "gain_db": null,
+  "integrity": {
+    "algorithm": "sha256",
+    "recording_data_sha256": "068560175e4c6cb71201c0c57a424c7350910b15fb01202474e17e60b4dc4a79",
+    "recording_data_sha512": "64af77e5a6f071ecd6d48886046572f0156d36151bf167515a594c1729a2689e119baf763c7167502a0456e9f26955ae762ce20b8472bc3499f1eda0ab7c3c2a"
+  },
+  "iq_encoding": {
+    "bytes_per_sample": 2,
+    "format": "cu8",
+    "offset": 127.5,
+    "order": "interleaved_iq",
+    "scale": 127.5
+  },
+  "pointing": null,
+  "sample_rate_hz": 8000.0,
+  "segments": [
+    {
+      "byte_count": 6,
+      "data": "segment_0000.sigmf-data",
+      "index": 0,
+      "meta": "segment_0000.sigmf-meta",
+      "name": "segment_0000",
+      "sample_count": 3,
+      "session_sample_offset": 0,
+      "sha256": "a5fab104aa4e2a6865c4172b8fe85c9f28e54587be27206a904afbf2cc26c485",
+      "sha512": "f53561c40486e954aee6384e106ee20d499ab5530829fa4c1268d0525b0ae30e36beb945efdfba9e36dfdb239a2bed3cf63c0f86bffff6b7fbc33a629bdb56d9"
+    },
+    {
+      "byte_count": 6,
+      "data": "segment_0001.sigmf-data",
+      "index": 1,
+      "meta": "segment_0001.sigmf-meta",
+      "name": "segment_0001",
+      "sample_count": 3,
+      "session_sample_offset": 3,
+      "sha256": "f0e4cd540ed8728746adf67a9698c1a2322f69578201762d2a63bbcec88dc54e",
+      "sha512": "f4da45bd40715c8666eeb539ae731c6b20cfad99d57f6d1a60d911c2caeacd6b3ff69da13ef0fd8f3723e7d2c4de66d33741601dafd6d010fd1d4d94b31f60df"
+    },
+    {
+      "byte_count": 4,
+      "data": "segment_0002.sigmf-data",
+      "index": 2,
+      "meta": "segment_0002.sigmf-meta",
+      "name": "segment_0002",
+      "sample_count": 2,
+      "session_sample_offset": 6,
+      "sha256": "a8a2b7e96d2442f3561f8625704203bfb116f81427681a2a575c33ac8b891dfa",
+      "sha512": "94af8b251b41029cab3b29fda27a6c7b29868a94b1ca00b4fd1b6f0bed0c2fe639c195b3030e5096cbd9212d6cc27da2615d80046f41742c5d43e9be45bf3702"
+    }
+  ],
+  "session_id": "example-capture-v1-multi",
+  "source_kind": "file_iq",
+  "status": "completed",
+  "total_bytes": 16,
+  "total_samples": 8,
+  "utc_start": null
+}

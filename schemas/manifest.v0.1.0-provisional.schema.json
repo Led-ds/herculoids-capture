@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hydra21.local/schemas/herculoids-capture/manifest.v0.1.0-provisional.schema.json",
+  "title": "Herculoids-Capture Session Manifest (v0.1.0-provisional)",
+  "type": "object",
+  "required": [
+    "contract_version",
+    "session_id",
+    "source_kind",
+    "utc_start",
+    "center_frequency_hz",
+    "gain_db",
+    "sample_rate_hz",
+    "pointing",
+    "datatype",
+    "iq_encoding",
+    "total_samples",
+    "total_bytes",
+    "integrity",
+    "status",
+    "files"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "contract_version": {
+      "type": "string",
+      "const": "0.1.0-provisional"
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_kind": {
+      "type": "string",
+      "enum": ["file_iq"]
+    },
+    "utc_start": {
+      "type": ["string", "null"],
+      "description": "Real UTC capture start in ISO-8601 format when known; null when unknown."
+    },
+    "center_frequency_hz": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "description": "RF center frequency in Hz when known; null when unknown."
+    },
+    "gain_db": {
+      "type": ["number", "null"],
+      "description": "Receiver gain in dB when known; null when unknown."
+    },
+    "sample_rate_hz": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "pointing": {
+      "type": ["object", "null"],
+      "description": "Antenna pointing coordinates when known; null when unknown.",
+      "properties": {
+        "ra_deg": { "type": ["number", "null"] },
+        "dec_deg": { "type": ["number", "null"] },
+        "az_deg": { "type": ["number", "null"] },
+        "el_deg": { "type": ["number", "null"] },
+        "frame": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+    "datatype": {
+      "type": "string",
+      "const": "cu8"
+    },
+    "iq_encoding": {
+      "type": "object",
+      "required": ["format", "bytes_per_sample", "order", "offset", "scale"],
+      "additionalProperties": false,
+      "properties": {
+        "format": { "type": "string", "const": "cu8" },
+        "bytes_per_sample": { "type": "integer", "const": 2 },
+        "order": { "type": "string", "const": "interleaved_iq" },
+        "offset": { "type": "number", "const": 127.5 },
+        "scale": { "type": "number", "const": 127.5 }
+      }
+    },
+    "total_samples": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "total_bytes": {
+      "type": "integer",
+      "minimum": 2
+    },
+    "integrity": {
+      "type": "object",
+      "required": ["algorithm", "recording_data_sha256", "recording_data_sha512"],
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": { "type": "string", "const": "sha256" },
+        "recording_data_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "recording_data_sha512": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{128}$"
+        }
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": ["completed"]
+    },
+    "files": {
+      "type": "object",
+      "required": ["data", "meta", "manifest"],
+      "additionalProperties": false,
+      "properties": {
+        "data": { "type": "string", "const": "recording.sigmf-data" },
+        "meta": { "type": "string", "const": "recording.sigmf-meta" },
+        "manifest": { "type": "string", "const": "manifest.json" }
+      }
+    }
+  }
+}

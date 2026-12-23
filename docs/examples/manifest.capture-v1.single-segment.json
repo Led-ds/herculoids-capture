@@ -1,0 +1,44 @@
+{
+  "center_frequency_hz": null,
+  "contract_version": "capture/1",
+  "datatype": "cu8",
+  "files": {
+    "data": "recording.sigmf-data",
+    "manifest": "manifest.json",
+    "meta": "recording.sigmf-meta"
+  },
+  "gain_db": null,
+  "integrity": {
+    "algorithm": "sha256",
+    "recording_data_sha256": "068560175e4c6cb71201c0c57a424c7350910b15fb01202474e17e60b4dc4a79",
+    "recording_data_sha512": "64af77e5a6f071ecd6d48886046572f0156d36151bf167515a594c1729a2689e119baf763c7167502a0456e9f26955ae762ce20b8472bc3499f1eda0ab7c3c2a"
+  },
+  "iq_encoding": {
+    "bytes_per_sample": 2,
+    "format": "cu8",
+    "offset": 127.5,
+    "order": "interleaved_iq",
+    "scale": 127.5
+  },
+  "pointing": null,
+  "sample_rate_hz": 8000.0,
+  "segments": [
+    {
+      "byte_count": 16,
+      "data": "recording.sigmf-data",
+      "index": 0,
+      "meta": "recording.sigmf-meta",
+      "name": "recording",
+      "sample_count": 8,
+      "session_sample_offset": 0,
+      "sha256": "068560175e4c6cb71201c0c57a424c7350910b15fb01202474e17e60b4dc4a79",
+      "sha512": "64af77e5a6f071ecd6d48886046572f0156d36151bf167515a594c1729a2689e119baf763c7167502a0456e9f26955ae762ce20b8472bc3499f1eda0ab7c3c2a"
+    }
+  ],
+  "session_id": "example-capture-v1-single",
+  "source_kind": "file_iq",
+  "status": "completed",
+  "total_bytes": 16,
+  "total_samples": 8,
+  "utc_start": null
+}

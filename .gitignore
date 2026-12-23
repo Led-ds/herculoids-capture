@@ -1,0 +1,56 @@
+# Diretórios de build
+/build/
+/out/
+
+# Ferramentas provisionadas localmente
+/.tools/
+
+# Dependências baixadas / caches
+_deps/
+*.tar.gz
+*.tar.xz
+*.zip
+
+# Objetos e binários compilados
+*.o
+*.a
+*.so
+*.dylib
+*.exe
+herculoids-capture
+herculoids_unit_tests
+compile_commands.json
+
+# Arquivos temporários, locks e diagnósticos locais
+/tmp/
+/sessions/
+/diagnostics/
+*.tmp
+.tmp-*
+.lock-*
+*.diagnostic.json
+*.swp
+*.swo
+*~
+
+# Capturas volumosas de rádio (preservando apenas as pequenas fixtures contratuais)
+*.sigmf-data
+*.raw
+*.bin
+*.cfile
+*.iq
+!tests/fixtures/*.iq
+
+# Credenciais e informações sensíveis
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*secret*
+*credentials*
+
+# Editores / IDEs
+/.vscode/
+/.idea/
